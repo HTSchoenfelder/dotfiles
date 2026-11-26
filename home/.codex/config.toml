@@ -13,5 +13,5 @@ screen_reader_detection_done = true
 [projects."/home/henrik/dotfiles"]
 trust_level = "trusted"
 
-[projects."/home/henrik/Documents/E-Auto"]
+[projects."/home/henrik/Documents"]
 trust_level = "trusted"
