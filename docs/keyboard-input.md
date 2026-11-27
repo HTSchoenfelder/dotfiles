@@ -79,7 +79,7 @@ missed chord, but they do not make Ctrl shortcuts second-class inputs.
 ## Zellij boundary
 
 Nix installs Zellij on both NixOS and macOS. The tracked
-`home/.config/zellij/config.kdl` enables full pane borders to highlight the
+`home/.config/zellij/config.kdl` enables full, rounded pane borders to highlight the
 focused pane and selects the built-in `unlock-first` preset with primary `Ctrl`
 and secondary `Alt`. Zellij starts in Locked mode, where `Ctrl+P`, `Ctrl+Shift+P`,
 `Ctrl+T` and `Ctrl+S` reach the focused shell or TUI. Kitty binds
@@ -96,10 +96,26 @@ Direct Alt shortcuts remain active in Locked mode:
 
 | Shortcut | Action |
 | --- | --- |
-| `Alt+H/J/K/L` or `Alt+Arrow` | Focus the pane in that direction; left/right crosses to the adjacent tab at the pane edge |
+| `Alt+H/J/K/L` or `Alt+Arrow` | Focus in that direction. Left/right crosses to the adjacent tab at the pane edge. |
+| `Alt+Y` | Focus the Yazi tab in a project session. Other sessions pass it to the focused application. |
 | `Alt+N` | Create a pane |
 | `Alt+I/O` | Move the current tab left/right |
 | `Alt+F` | Toggle floating panes; this consumes Zsh's forward-word shortcut |
+| `Alt+=` / `Alt++` / `Alt+-` | Increase or decrease the focused pane's size |
+| `Alt+[` / `Alt+]` | Switch to the previous or next swap layout |
+| `Alt+Shift+P` | Open the Zellij command palette |
+| `Alt+P` | Search project sessions and accept with Enter |
+| `Alt+Shift+S` | Open the native Session Manager from any input mode |
+| `Alt+,` | Switch immediately to the previous Zellij session |
+| `Alt+E` / `Alt+X` / `Alt+T` | Focus Neovim / Codex / Terminal in a project session |
+
+`Alt+P` and `Alt+Shift+P` replace the preset's pane grouping bindings.
+`Ctrl+G`, then `o`, then `w`
+is the preset sequence for the Session Manager from Locked mode.
+`Alt+T` takes precedence over Zsh's transpose-words binding in Zellij.
+In the project layout, the Codex and Terminal stack labels share one row.
+See [Development workflow](../devworkflow.md) for project startup and the
+difference between `Alt+,` and desktop Comma Selection.
 
 On macOS, `home/.config/kitty/kitty.conf` sets `macos_option_as_alt left`:
 left Option sends terminal Alt shortcuts, while right Option preserves native

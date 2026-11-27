@@ -10,7 +10,7 @@ Catppuccin Mocha is selected through LazyVim's `colorscheme` option in
 `lua/plugins/catppuccin.lua`. LazyVim supplies the Catppuccin plugin and its
 integrations. The Snacks explorer and Find Files picker show hidden entries
 (names starting with `.`) by default, configured in `lua/plugins/snacks.lua`.
-Both keep their usual Git ignore behavior. The explorer opens on the right.
+Both keep their usual Git ignore behavior. The explorer opens on the left.
 
 | Shortcut | Action |
 | --- | --- |

@@ -1,0 +1,49 @@
+layout {
+    default_tab_template {
+        pane name="Project bar" size=1 borderless=true {
+            plugin location="https://github.com/dj95/zjstatus/releases/download/v0.25.0/zjstatus.wasm" {
+                format_left " #[fg=#89b4fa,bold] {session}  {tabs}"
+                format_right "{mode}"
+                mode_scroll "#[fg=#a6adc8]↑ Scroll "
+                mode_enter_search "#[fg=#a6adc8]↑ Search "
+                mode_search "#[fg=#a6adc8]↑ Search "
+                tab_active "#[fg=#a6e3a1]#[bg=#a6e3a1,fg=#1e1e2e,bold] {name} #[fg=#a6e3a1]"
+                tab_normal "#[fg=#313244]#[bg=#313244,fg=#cdd6f4] {name} #[fg=#313244]"
+                tab_separator " "
+                pane_frame_style "full"
+            }
+        }
+        children
+    }
+
+    pane_template name="editor_header" borderless=true {
+        plugin location="https://github.com/dj95/zjstatus/releases/download/v0.25.0/zjstatus.wasm" {
+            format_left "{pipe_editor_status}"
+            pipe_editor_status_format "#[fg=#a6adc8] {output}"
+            pipe_editor_status_rendermode "static"
+            pane_frame_style "full"
+        }
+    }
+
+    pane_template name="editor_column" {
+        editor_header name="Editor status" size=1
+        children
+    }
+
+    pane_template name="project_code" split_direction="vertical" {
+        editor_column size="60%" {
+            pane name="Neovim" command="nvim" focus=true
+        }
+        pane stacked=true stack_orientation="horizontal" {
+            pane name="Codex" command="codex" expanded=true
+            pane name="Terminal"
+        }
+    }
+
+    swap_tiled_layout name="Project Code" {
+        tab min_panes=3 { project_code; }
+    }
+
+    tab name="Code" focus=true { project_code; }
+    tab name="Yazi" { pane name="Yazi" command="yazi"; }
+}

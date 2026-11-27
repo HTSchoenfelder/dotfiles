@@ -19,7 +19,7 @@ return {
         sources = {
           explorer = {
             hidden = true,
-            layout = { layout = { position = "right" } },
+            layout = { layout = { position = "left" } },
           },
           files = {
             hidden = true,

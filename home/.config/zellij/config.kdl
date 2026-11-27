@@ -1,4 +1,4 @@
-// Use the installed Zellij keybindings without overriding them.
+// Keep the installed preset and add project navigation.
 
 // Plugin aliases - can be used to change the implementation of Zellij
 // changing these requires a restart to take effect
@@ -25,12 +25,7 @@ plugins {
 load_plugins {
 }
  
-// Use a simplified UI without special fonts (arrow glyphs)
-// Options:
-//   - true
-//   - false (Default)
-// 
-// simplified_ui true
+simplified_ui false
  
 // Choose the theme that is specified in the themes section.
 // Default: default
@@ -82,6 +77,11 @@ theme "catppuccin-mocha"
 // 
 pane_frames true
 pane_frame_style "full"
+ui {
+    pane_frames {
+        rounded_corners true
+    }
+}
  
 // When attaching to an existing session with other users,
 // should the session be mirrored (true)
@@ -217,4 +217,37 @@ show_startup_tips false
 // Default: true
 // 
 // show_release_notes false
-keybinds preset="unlock-first" primary="Ctrl" secondary="Alt"
+keybinds preset="unlock-first" primary="Ctrl" secondary="Alt" {
+    shared {
+        bind "Alt Shift s" {
+            LaunchOrFocusPlugin "session-manager" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Locked";
+        }
+    }
+    shared_among "normal" "locked" {
+        bind "Alt p" {
+            Run "dev" "--pick" {
+                floating true
+                width "64%"
+                height "40%"
+                close_on_exit true
+            }
+        }
+        bind "Alt Shift p" {
+            Run "dev" "--commands" {
+                floating true
+                width "64%"
+                height "40%"
+                close_on_exit true
+            }
+        }
+        bind "Alt ," { ToggleSession; }
+        bind "Alt e" { Run "dev" "--focus" "Neovim" { background true; }; }
+        bind "Alt x" { Run "dev" "--focus" "Codex" { background true; }; }
+        bind "Alt t" { Run "dev" "--focus" "Terminal" { background true; }; }
+        bind "Alt y" { Run "dev" "--yazi" { background true; }; }
+    }
+}

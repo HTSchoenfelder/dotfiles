@@ -2,7 +2,7 @@ hide_agent_reasoning = true
 model_verbosity = "low"
 service_tier = "priority"
 model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "xhigh"
 
 [tui]
 theme = "catppuccin-mocha-soft-bold"

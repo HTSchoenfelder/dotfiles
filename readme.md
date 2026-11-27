@@ -166,15 +166,16 @@ Kitty binds `Ctrl+Shift+C/V` for copying and pasting, with `Command+C/V` aliases
 on macOS. Terminal applications own the other keyboard shortcuts.
 Zellij uses the built-in `unlock-first` preset and starts in Locked mode, so
 `Ctrl+P/T/S` reach Zsh or Neovim. `Ctrl+G`, then `p` or `t`, enters Pane or Tab
-mode; `Enter`, `Esc` or `Ctrl+G` returns to Locked. Direct `Alt+H/J/K/L` and
-`Alt+Arrow` navigation also works in Locked; left/right crosses to the adjacent
-tab at the pane edge. Other preset Alt shortcuts remain active too: `Alt+F`
-toggles floating panes instead of moving forward one word in Zsh.
-Full pane borders highlight the focused pane.
+mode; `Enter`, `Esc` or `Ctrl+G` returns to Locked. `Alt+Arrow` navigation
+also works in Locked. Left/right crosses to the adjacent tab at the pane edge.
+`Alt+F` toggles floating panes in Zellij and moves forward one word in Zsh
+outside Zellij.
+Full pane borders with rounded corners highlight the focused pane.
 On macOS, Kitty treats only left Option as terminal Alt; right Option remains
 available for AltGr characters and umlauts. Fully restart Kitty after changing
 this setting. See the [Zellij boundary](docs/keyboard-input.md#zellij-boundary)
 for the navigation shortcuts.
+
 There are no manual `Ctrl+Left/Right` or `Home/End` sequence bindings, so these
 keys depend on the terminal and shell environment. The macOS setup disables the
 system's `Ctrl+Left/Right` Spaces shortcuts so applications receive those keys;
@@ -187,6 +188,25 @@ Run `exec zsh` in existing terminal sessions to drop previously loaded widgets
 and bindings; sourcing `.zshrc` again does not remove them. VS Code's separate
 `Ctrl+J` terminal toggle still takes precedence in its integrated terminal.
 
+## Development workflow
+
+Run `dev` from a project to open its Zellij session, or pass a directory with
+`dev <directory>`. `Alt+P` searches project sessions by name or known path.
+`Alt+,` jumps back to the previous Zellij session, and `Alt+Shift+S` opens the
+native Session Manager.
+`Alt+E`, `Alt+X` and `Alt+T` focus Neovim, Codex and Terminal respectively.
+The Codex and Terminal labels share one row above the active pane. The aligned
+row above Neovim shows the active file path and an unsaved-change marker.
+`Alt+Y` opens the project's dedicated Yazi tab. `Alt+H/J/K/L` retain directional
+navigation. `Alt+Shift+P` opens the Zellij command palette, where `Reset layout`
+rearranges existing panes in the `Code` tab using the project layout. The top
+bar shows the short project session name beside a Nerd Font folder icon and
+the rounded tabs. Zellij's Scroll and Search modes are shown when active.
+Pane frames show tool names. See
+[Development workflow](devworkflow.md) for the layout and trial notes, and the
+[Zellij and Neovim keybinding inventory](docs/dev-keybindings.md) for Ctrl and
+Alt shortcuts.
+
 ## Yazi
 
 Yazi uses the Catppuccin Mocha flavor and matching code-preview theme on both
@@ -198,8 +218,10 @@ The repository vendors a stable-schema-compatible Catppuccin flavor and pins
 `git.yazi` through `package.toml`; package upgrades must be run against the
 checkout and revalidated before deployment.
 
-Start Yazi through the `y` shell wrapper. Inside Zellij it opens a dedicated,
-borderless Kitty overlay because Zellij's current Kitty graphics implementation
+In a `dev` project session, `Alt+Y` opens the persistent Yazi tab in Zellij.
+For image previews, start Yazi through the `y` shell wrapper. Inside Zellij
+the wrapper opens a dedicated, borderless Kitty overlay because Zellij's
+current Kitty graphics implementation
 corrupts Yazi image previews. The overlay still returns Yazi's final directory
 to the calling shell and filters Kitty's harmless inactive
 `draw_bg_bitfield` shader diagnostic. Other Kitty errors remain visible. `q`
@@ -222,7 +244,7 @@ standard `~` or `F1` help remains the complete shortcut reference.
 LazyVim is the standard Neovim configuration in `home/.config/nvim/`, started
 with `nvim` or the `lazyvim` alias. It uses Catppuccin Mocha and shows hidden
 entries in the Snacks explorer and Find Files picker by default. The explorer
-opens on the right. In Normal mode, `Ctrl+P` opens Find Files in the project
+opens on the left. In Normal mode, `Ctrl+P` opens Find Files in the project
 root and `Ctrl+Shift+P` opens the command palette. The previous custom
 configuration remains in `home/.config/nvim_t/` for reference; run it with
 `NVIM_APPNAME=nvim_t nvim`.
