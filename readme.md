@@ -162,6 +162,8 @@ Zsh's standard navigation keys are:
 | `Ctrl+E` | Move to the end of the current line |
 
 Zsh owns terminal navigation independently of the compositor and Hammerspoon.
+Kitty binds `Ctrl+Shift+C/V` for copying and pasting, with `Command+C/V` aliases
+on macOS. Terminal applications own the other keyboard shortcuts.
 Zellij uses the built-in `unlock-first` preset and starts in Locked mode, so
 `Ctrl+P/T/S` reach Zsh or Neovim. `Ctrl+G`, then `p` or `t`, enters Pane or Tab
 mode; `Enter`, `Esc` or `Ctrl+G` returns to Locked. Direct `Alt+H/J/K/L` and
@@ -219,9 +221,11 @@ standard `~` or `F1` help remains the complete shortcut reference.
 
 LazyVim is the standard Neovim configuration in `home/.config/nvim/`, started
 with `nvim` or the `lazyvim` alias. It uses Catppuccin Mocha and shows hidden
-entries in the Snacks explorer and Find Files picker by default. Other editor
-behavior follows LazyVim's defaults. The previous custom configuration remains in
-`home/.config/nvim_t/` for reference; run it with `NVIM_APPNAME=nvim_t nvim`.
+entries in the Snacks explorer and Find Files picker by default. The explorer
+opens on the right. In Normal mode, `Ctrl+P` opens Find Files in the project
+root and `Ctrl+Shift+P` opens the command palette. The previous custom
+configuration remains in `home/.config/nvim_t/` for reference; run it with
+`NVIM_APPNAME=nvim_t nvim`.
 
 Lazygit uses the same Catppuccin Mocha configuration in LazyVim, the shell and
 project overlays, from `home/.config/lazygit/config.yml`.
@@ -243,7 +247,7 @@ intentional integrated-terminal controls on `Ctrl+J`, `Ctrl+Shift+J` and
 needed. Insert-mode `Ctrl+J` is explicitly mapped to VSCodeVim `<Enter>` so the
 terminal shortcut preserves standard editing behavior. The named editor, view,
 Save All, Quick Open and Command Palette shortcuts also work from terminal focus;
-`Ctrl+Shift+C/V` copies and pastes there as in Kitty. `Ctrl+E` focuses the editor;
+`Ctrl+Shift+C/V` copies and pastes there. `Ctrl+E` focuses the editor;
 `Ctrl+Shift+E/G/F` focus Explorer, Source Control and Find in Files;
 `Ctrl+Alt+S` saves all files; `Ctrl+Alt+I` focuses the Codex view. These actions
 also work in Vim modes and from terminal focus. In VSCodeVim,

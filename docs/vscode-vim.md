@@ -86,8 +86,8 @@ run. `Ctrl+P` therefore opens Quick Open and `Ctrl+E` returns to the editor;
 use Kitty for unmodified Zsh/Zellij `Ctrl+P/E` behavior. MRU selection,
 new-terminal and panel-maximization controls still yield to the integrated
 terminal. `Ctrl+Shift+C/V` use VS Code's terminal copy/paste commands on both
-platforms, matching Kitty. Explicit
-empty-command rules for terminal-focused `Ctrl+A..Z` except `Ctrl+E/J/P`, the other
+platforms. Explicit empty-command rules for terminal-focused `Ctrl+A..Z` except
+`Ctrl+E/J/P`, the other
 workbench keys and `Ctrl+Shift+J` stop fallback to built-in or extension
 bindings, including VS Code's `Ctrl+K` chord prefix. The terminal receives the
 original key event rather than a hard-coded escape sequence.

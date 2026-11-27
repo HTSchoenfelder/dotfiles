@@ -81,8 +81,12 @@ missed chord, but they do not make Ctrl shortcuts second-class inputs.
 Nix installs Zellij on both NixOS and macOS. The tracked
 `home/.config/zellij/config.kdl` enables full pane borders to highlight the
 focused pane and selects the built-in `unlock-first` preset with primary `Ctrl`
-and secondary `Alt`. Zellij starts in Locked mode, where `Ctrl+P`, `Ctrl+T` and
-`Ctrl+S` reach the focused shell or TUI.
+and secondary `Alt`. Zellij starts in Locked mode, where `Ctrl+P`, `Ctrl+Shift+P`,
+`Ctrl+T` and `Ctrl+S` reach the focused shell or TUI. Kitty binds
+`Ctrl+Shift+C` to copy the selection and `Ctrl+Shift+V` to paste from the
+clipboard, with `Command+C/V` aliases on macOS. All other Kitty keyboard
+mappings are disabled. The enhanced keyboard protocol distinguishes
+`Ctrl+Shift+P` from `Ctrl+P`.
 Press `Ctrl+G` to unlock, then `p` for Pane mode or `t` for Tab mode. These are
 sequential key presses. `Enter`, `Esc` or `Ctrl+G` returns from either mode to
 Locked. Directional navigation stays in its mode; creating or closing a pane or

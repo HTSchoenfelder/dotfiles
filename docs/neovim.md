@@ -10,7 +10,18 @@ Catppuccin Mocha is selected through LazyVim's `colorscheme` option in
 `lua/plugins/catppuccin.lua`. LazyVim supplies the Catppuccin plugin and its
 integrations. The Snacks explorer and Find Files picker show hidden entries
 (names starting with `.`) by default, configured in `lua/plugins/snacks.lua`.
-Both keep their usual Git ignore behavior.
+Both keep their usual Git ignore behavior. The explorer opens on the right.
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+P` | Find Files in the project root in Normal mode |
+| `Ctrl+Shift+P` | Open the Neovim command palette in Normal mode |
+
+`Ctrl+P` replaces the built-in upward motion in Normal mode. Insert-mode
+completion and the Snacks pickers' local `Ctrl+P` navigation keep their own
+bindings. The shifted shortcut requires a terminal that distinguishes it from
+`Ctrl+P`. See the [Terminal input](keyboard-input.md#zellij-boundary) configuration.
+
 The remaining editor behavior follows LazyVim's defaults,
 including Space as leader, relative line numbers, picker, completion, LSP,
 formatting and keymaps. The starter's `lua/plugins/example.lua` returns an empty
