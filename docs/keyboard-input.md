@@ -79,9 +79,10 @@ missed chord, but they do not make Ctrl shortcuts second-class inputs.
 ## Zellij boundary
 
 Nix installs Zellij on both NixOS and macOS. The tracked
-`home/.config/zellij/config.kdl` keeps appearance choices and selects the built-in
-`unlock-first` preset with primary `Ctrl` and secondary `Alt`. Zellij starts in
-Locked mode, where `Ctrl+P`, `Ctrl+T` and `Ctrl+S` reach the focused shell or TUI.
+`home/.config/zellij/config.kdl` enables full pane borders to highlight the
+focused pane and selects the built-in `unlock-first` preset with primary `Ctrl`
+and secondary `Alt`. Zellij starts in Locked mode, where `Ctrl+P`, `Ctrl+T` and
+`Ctrl+S` reach the focused shell or TUI.
 Press `Ctrl+G` to unlock, then `p` for Pane mode or `t` for Tab mode. These are
 sequential key presses. `Enter`, `Esc` or `Ctrl+G` returns from either mode to
 Locked. Directional navigation stays in its mode; creating or closing a pane or

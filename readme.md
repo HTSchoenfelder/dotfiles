@@ -168,6 +168,7 @@ mode; `Enter`, `Esc` or `Ctrl+G` returns to Locked. Direct `Alt+H/J/K/L` and
 `Alt+Arrow` navigation also works in Locked; left/right crosses to the adjacent
 tab at the pane edge. Other preset Alt shortcuts remain active too: `Alt+F`
 toggles floating panes instead of moving forward one word in Zsh.
+Full pane borders highlight the focused pane.
 On macOS, Kitty treats only left Option as terminal Alt; right Option remains
 available for AltGr characters and umlauts. Fully restart Kitty after changing
 this setting. See the [Zellij boundary](docs/keyboard-input.md#zellij-boundary)
@@ -218,8 +219,8 @@ standard `~` or `F1` help remains the complete shortcut reference.
 
 LazyVim is the standard Neovim configuration in `home/.config/nvim/`, started
 with `nvim` or the `lazyvim` alias. It uses Catppuccin Mocha and shows hidden
-files and directories in the Snacks explorer by default. Other editor behavior
-follows LazyVim's defaults. The previous custom configuration remains in
+entries in the Snacks explorer and Find Files picker by default. Other editor
+behavior follows LazyVim's defaults. The previous custom configuration remains in
 `home/.config/nvim_t/` for reference; run it with `NVIM_APPNAME=nvim_t nvim`.
 
 Lazygit uses the same Catppuccin Mocha configuration in LazyVim, the shell and
