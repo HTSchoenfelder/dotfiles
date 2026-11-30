@@ -15,10 +15,9 @@ time.
 
 The Neovim Explorer opens on the left at 30 columns. The `Codex` and
 `Terminal` labels sit side by side above the expanded pane. A blank row
-above Neovim aligns the rounded frames and their content. The file name
-is shown in Neovim's status line. In the Explorer, `l` shows the selected
-file in the editor and keeps focus in the tree. `Enter` opens the file
-and transfers focus to the editor.
+above Neovim aligns the rounded frames and their content. In the Explorer,
+`l` shows the selected file in the editor and keeps focus in the tree.
+`Enter` opens the file and transfers focus to the editor.
 
 The `Code` tab holds those three panes. `Yazi` and `Lazygit` have separate
 full-width tabs that stay open while working in `Code`. Both start in the
@@ -109,10 +108,13 @@ still has its built-in `Ctrl+G`, `p`, `f` sequence for the same operation.
 when creating a project session. `Reset layout` uses a named native swap
 layout to arrange the `Code` tab. It brings existing tool panes back by ID,
 starts missing tools, and restores the `Yazi` and `Lazygit` tabs if needed.
-When upgrading an older session, it moves the existing tools into a `Code` tab with the current
-header and editor spacer. A `Yazi` tab containing leftover panes from the older
-reset is kept as `Recovery <id>` so its processes stay available. Zellij closes a tab if
-moving its last pane empties it. [Zellij swap layouts](https://zellij.dev/documentation/swap-layouts)
+Saved sessions reopen with their saved panes. Use `Reset layout` to restore
+a missing Terminal and replace an older editor filename bar with the blank
+spacer. When updating the bars, it moves the running tools into a `Code` tab
+with the current project bar and spacer. A `Yazi` tab containing leftover
+panes from the older reset is kept as `Recovery <id>` so its processes stay
+available. Zellij closes a tab if moving its last pane empties it.
+[Zellij swap layouts](https://zellij.dev/documentation/swap-layouts)
 
 Alt is available for direct workflow actions in Locked mode. A Zellij binding
 consumes the chord before the focused application can use it. For example,

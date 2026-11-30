@@ -16,7 +16,7 @@ layout {
         children
     }
 
-    pane_template name="editor_header" borderless=true {
+    pane_template name="editor_spacer" borderless=true {
         plugin location="https://github.com/dj95/zjstatus/releases/download/v0.25.0/zjstatus.wasm" {
             format_left " "
             pane_frame_style "full"
@@ -24,7 +24,7 @@ layout {
     }
 
     pane_template name="editor_column" {
-        editor_header name="Editor status" size=1
+        editor_spacer name="Editor spacer" size=1
         children
     }
 

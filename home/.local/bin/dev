@@ -154,7 +154,7 @@ roles() {
             if . == null then null else .tab_id as $tab | . + {has_header: any($headers[]; . == $tab)} end;
         {
             header_tabs: $headers,
-            editor_header_tabs: ($bars | map(select(.title == "Editor status") | .tab_id)),
+            editor_spacer_tabs: ($bars | map(select(.title == "Editor spacer") | .tab_id)),
             Neovim: $editor,
             Codex: $agent,
             Terminal: ([.[] | select(.title == "Terminal")] |
@@ -232,7 +232,7 @@ reset_layout() {
     previous_tab=
     if [ -z "$code_tab" ] ||
         ! printf '%s\n' "$existing" | jq -e --argjson tab "$code_tab" \
-            '(.header_tabs | index($tab) != null) and (.editor_header_tabs | index($tab) != null)' >/dev/null ||
+            '(.header_tabs | index($tab) != null) and (.editor_spacer_tabs | index($tab) != null)' >/dev/null ||
         ! zellij action apply-tiled-swap-layout --tab-id "$code_tab" 'Project Code' >/dev/null 2>&1; then
         previous_tab=$code_tab
         # Give each column an anchor so the running tools keep their positions by ID.

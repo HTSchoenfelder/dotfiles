@@ -196,15 +196,16 @@ Run `dev` from a project to open its Zellij session, or pass a directory with
 native Session Manager.
 `Alt+E`, `Alt+X` and `Alt+T` focus Neovim, Codex and Terminal respectively.
 The Codex and Terminal labels share one row above the active pane. A blank
-row above Neovim aligns the two pane frames.
+row above Neovim keeps the editor and the active right pane the same height.
 Kitty uses 14-point Agave Nerd Font. The Neovim Explorer opens at 30 columns.
 `Alt+Y` opens the project's dedicated Yazi tab. Lazygit has its own tab and can
 be opened from the command palette. `Alt+H/J/K/L` retain directional navigation.
 `Alt+Shift+P` opens the palette, with shortcut origins labeled `Dev` or `Zellij`.
 `Toggle pane zoom` expands the current pane and restores the split on the next
-use. `Reset layout` rearranges existing panes in the `Code` tab. The top
-bar shows the short project session name beside a Nerd Font folder icon and
-the rounded tabs. Zellij's Scroll and Search modes are shown when active.
+use. `Reset layout` rearranges existing panes in the `Code` tab and restores
+missing panes in saved sessions. The top bar shows the short project session
+name beside a Nerd Font folder icon and the rounded tabs. Zellij's Scroll
+and Search modes are shown when active.
 Pane frames show tool names. See
 [Development workflow](devworkflow.md) for the layout and trial notes, and the
 [Zellij and Neovim keybinding inventory](docs/dev-keybindings.md) for Ctrl and
