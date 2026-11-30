@@ -237,7 +237,7 @@ keybinds preset="unlock-first" primary="Ctrl" secondary="Alt" {
             }
         }
         bind "Alt Shift p" {
-            Run "dev" "--commands" {
+            Run "dev" "--commands" "--floating" {
                 floating true
                 width "64%"
                 height "40%"

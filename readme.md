@@ -195,11 +195,14 @@ Run `dev` from a project to open its Zellij session, or pass a directory with
 `Alt+,` jumps back to the previous Zellij session, and `Alt+Shift+S` opens the
 native Session Manager.
 `Alt+E`, `Alt+X` and `Alt+T` focus Neovim, Codex and Terminal respectively.
-The Codex and Terminal labels share one row above the active pane. The aligned
-row above Neovim shows the active file path and an unsaved-change marker.
-`Alt+Y` opens the project's dedicated Yazi tab. `Alt+H/J/K/L` retain directional
-navigation. `Alt+Shift+P` opens the Zellij command palette, where `Reset layout`
-rearranges existing panes in the `Code` tab using the project layout. The top
+The Codex and Terminal labels share one row above the active pane. A blank
+row above Neovim aligns the two pane frames.
+Kitty uses 14-point Agave Nerd Font. The Neovim Explorer opens at 30 columns.
+`Alt+Y` opens the project's dedicated Yazi tab. Lazygit has its own tab and can
+be opened from the command palette. `Alt+H/J/K/L` retain directional navigation.
+`Alt+Shift+P` opens the palette, with shortcut origins labeled `Dev` or `Zellij`.
+`Toggle pane zoom` expands the current pane and restores the split on the next
+use. `Reset layout` rearranges existing panes in the `Code` tab. The top
 bar shows the short project session name beside a Nerd Font folder icon and
 the rounded tabs. Zellij's Scroll and Search modes are shown when active.
 Pane frames show tool names. See
@@ -244,13 +247,14 @@ standard `~` or `F1` help remains the complete shortcut reference.
 LazyVim is the standard Neovim configuration in `home/.config/nvim/`, started
 with `nvim` or the `lazyvim` alias. It uses Catppuccin Mocha and shows hidden
 entries in the Snacks explorer and Find Files picker by default. The explorer
-opens on the left. In Normal mode, `Ctrl+P` opens Find Files in the project
+opens on the left. `l` shows the selected file and keeps focus in the tree.
+`Enter` opens the file for editing. In Normal mode, `Ctrl+P` opens Find Files in the project
 root and `Ctrl+Shift+P` opens the command palette. The previous custom
 configuration remains in `home/.config/nvim_t/` for reference; run it with
 `NVIM_APPNAME=nvim_t nvim`.
 
-Lazygit uses the same Catppuccin Mocha configuration in LazyVim, the shell and
-project overlays, from `home/.config/lazygit/config.yml`.
+Lazygit uses the same Catppuccin Mocha configuration in LazyVim, the shell,
+project overlays and the Zellij project tab, from `home/.config/lazygit/config.yml`.
 
 Nix supplies Neovim and external tools on both platforms, including LuaRocks,
 Lua 5.1 compatibility and PDF, LaTeX and Mermaid preview tools. `lazy.nvim`

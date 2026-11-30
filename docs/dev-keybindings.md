@@ -106,6 +106,11 @@ signature-help binding on `Ctrl+S` is overridden by LazyVim's save mapping.
 | `Alt+Shift+P` | Locked, Normal | Open Zellij command palette |
 | `Alt+Shift+S` | All input modes | Open the native Session Manager |
 
+The command palette shows whether shortcuts come from `Dev` or the native
+`Zellij` preset. `Open Lazygit` is available in a project with no keybinding.
+`Toggle pane zoom` uses Zellij fullscreen, also available in the preset via
+`Ctrl+G`, `p`, `f`.
+
 ### Mode-specific bindings
 
 | Input mode | Additional or different direct Ctrl and Alt actions |
@@ -187,7 +192,7 @@ some terminal modes. [Neovim command index](https://neovim.io/doc/user/vimindex/
 | Snacks picker | `Alt+D` inspect, `Alt+F` follow symlinks, `Alt+H/I` hidden/ignored files, `Alt+M` maximize, `Alt+P` preview, `Alt+R` regex in the input, `Alt+W` cycle picker windows. |
 | Snacks picker | `Ctrl+A` select all, `Ctrl+B/F` scroll preview, `Ctrl+D/U` scroll results, `Ctrl+J/K` or `Ctrl+N/P` move down/up, `Ctrl+Q` quickfix, `Ctrl+S/V` open split/vertical split, `Ctrl+T` open tab. |
 | Snacks picker input | `Alt+S` Flash jump, `Ctrl+Up/Down` history, `Ctrl+C` cancel, `Ctrl+W` delete word, `Ctrl+G` toggle live search. In the results list, `Ctrl+G` prints the path. |
-| Snacks Explorer | `Ctrl+C` sets tab working directory. `Ctrl+T` opens a terminal. |
+| Snacks Explorer | `l` shows a file without moving focus. Enter opens and focuses it. On a directory both keys toggle the tree node. `Ctrl+C` sets tab working directory. `Ctrl+T` opens a terminal. |
 | Snacks source overrides | Buffers and marks use `Ctrl+X` to delete an entry. Git branch picker uses `Ctrl+A/X` to add/delete a branch. Git status and diff use `Ctrl+R` to restore. GitHub pickers use `Alt+B` to browse and `Ctrl+Y` to copy. |
 | Snacks source overrides | Projects uses `Ctrl+E/F/G/R` to open Explorer/files/grep/recent files, `Ctrl+W` to set the tab directory, and `Ctrl+T` to open a new tab and reopen the picker. Keymaps uses `Alt+G/B` to toggle global/buffer keymaps. Scratch uses `Ctrl+N/X` to create/delete. Yank history uses `Ctrl+Y` to add and `Ctrl+Shift+Y` to delete. |
 | blink.cmp in Insert | `Ctrl+Space` completion/documentation, `Ctrl+E` cancel, `Ctrl+Y` accept, `Ctrl+N/P` next/previous, `Ctrl+B/F` scroll docs, `Ctrl+K` signature. |

@@ -18,9 +18,7 @@ layout {
 
     pane_template name="editor_header" borderless=true {
         plugin location="https://github.com/dj95/zjstatus/releases/download/v0.25.0/zjstatus.wasm" {
-            format_left "{pipe_editor_status}"
-            pipe_editor_status_format "#[fg=#a6adc8] {output}"
-            pipe_editor_status_rendermode "static"
+            format_left " "
             pane_frame_style "full"
         }
     }
@@ -46,4 +44,5 @@ layout {
 
     tab name="Code" focus=true { project_code; }
     tab name="Yazi" { pane name="Yazi" command="yazi"; }
+    tab name="Lazygit" { pane name="Lazygit" command="lazygit"; }
 }

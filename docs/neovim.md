@@ -10,12 +10,19 @@ Catppuccin Mocha is selected through LazyVim's `colorscheme` option in
 `lua/plugins/catppuccin.lua`. LazyVim supplies the Catppuccin plugin and its
 integrations. The Snacks explorer and Find Files picker show hidden entries
 (names starting with `.`) by default, configured in `lua/plugins/snacks.lua`.
-Both keep their usual Git ignore behavior. The explorer opens on the left.
+Both keep their usual Git ignore behavior. The explorer opens on the left at
+30 columns.
 
 | Shortcut | Action |
 | --- | --- |
 | `Ctrl+P` | Find Files in the project root in Normal mode |
 | `Ctrl+Shift+P` | Open the Neovim command palette in Normal mode |
+| `l` in the Explorer | Show the selected file and keep focus in the tree, or toggle a directory |
+| `Enter` in the Explorer | Open and focus the selected file, or toggle a directory |
+
+Showing a file replaces the buffer visible in the editor window. A newly
+shown file stays out of the listed buffers until opened. Loading a file can
+still trigger filetype hooks and LSP attachment.
 
 `Ctrl+P` replaces the built-in upward motion in Normal mode. Insert-mode
 completion and the Snacks pickers' local `Ctrl+P` navigation keep their own
@@ -27,9 +34,9 @@ including Space as leader, relative line numbers, picker, completion, LSP,
 formatting and keymaps. The starter's `lua/plugins/example.lua` returns an empty
 spec and does not activate its example settings.
 
-Lazygit uses `~/.config/lazygit/config.yml` from the shell, project overlays and
-LazyVim. Snacks opens the floating terminal with its automatic Lazygit
-configuration disabled. The shared `nvim-remote` preset opens files in the parent
+Lazygit uses `~/.config/lazygit/config.yml` from the shell, project overlays,
+the Zellij project tab and LazyVim. Snacks opens the floating terminal with its
+automatic Lazygit configuration disabled. The shared `nvim-remote` preset opens files in the parent
 Neovim when launched there, and starts Neovim when launched directly.
 
 The fixed ZMK layout supports native Vim sequences and Ctrl chords. The physical

@@ -6,26 +6,27 @@ worktree has its own session because its directory is different.
 
 ## First layout
 
+Kitty uses a 14-point Agave Nerd Font.
 Neovim starts focused on the left with 60% of the width. Codex starts expanded
 in the right-hand stack, with Terminal one keystroke away in the same space.
 All three start in the project directory. The stack gives Codex and terminal
 output the full height of the right side. Only one of the two is visible at a
 time.
 
-The Neovim Explorer opens at the left edge of the editor. The `Codex` and
-`Terminal` labels sit side by side above the expanded pane. The status row
-above Neovim shows the active file relative to the project root. A `●` marks
-unsaved changes. The dashboard leaves the row blank. The two header rows
-align the rounded frames and their content.
+The Neovim Explorer opens on the left at 30 columns. The `Codex` and
+`Terminal` labels sit side by side above the expanded pane. A blank row
+above Neovim aligns the rounded frames and their content. The file name
+is shown in Neovim's status line. In the Explorer, `l` shows the selected
+file in the editor and keeps focus in the tree. `Enter` opens the file
+and transfers focus to the editor.
 
-The `Code` tab holds those three panes. `Yazi` has its own tab and uses the
-full terminal width. It stays open while working in the `Code` tab. On a new
-session it starts in the project directory. Pressing `Alt+Y` in a project
-session created under the old layout adds the tab using Neovim's working
-directory when available, or the working directory of the focused pane.
-Keep the `Yazi` tab name for the shortcut. After exiting with `q`, press Enter
-in the held pane to start Yazi again. The shell command `y` still opens its
-Kitty overlay when image previews are needed.
+The `Code` tab holds those three panes. `Yazi` and `Lazygit` have separate
+full-width tabs that stay open while working in `Code`. Both start in the
+project directory in a new session. `Alt+Y` or `Open Yazi` in the command
+palette adds a missing Yazi tab, using Neovim's working directory when
+available. `Open Lazygit` in the palette adds a missing Lazygit tab at the
+registered project directory. Enter in a held pane reruns its command. The
+shell command `y` opens a Kitty overlay for image previews.
 
 Run `dev` from anywhere in a Git project to open its root. Outside Git, `dev`
 opens the current directory. Pass `dev <directory>` to use that exact directory.
@@ -43,8 +44,9 @@ legacy project through `dev` renames it in place. Open a saved legacy project
 once to restore it, then run `dev` again to update its name.
 Existing shells keep their original environment. Use `zellij --session <name>`
 for native CLI actions from a shell created before the rename.
-In [`dev.kdl`](home/.config/zellij/layouts/dev.kdl), `tab name=` sets `Code` and
-`Yazi`, and `pane name=` labels `Neovim`, `Codex`, `Terminal` and `Yazi`.
+In [`dev.kdl`](home/.config/zellij/layouts/dev.kdl), `tab name=` sets `Code`,
+`Yazi` and `Lazygit`, and `pane name=` labels `Neovim`, `Codex`, `Terminal`,
+`Yazi` and `Lazygit`.
 The default tab template displays a blue folder icon, the session name, and
 rounded Nerd Font tabs on one line. `dev.kdl` pins zjstatus to v0.25.0 and
 configures its tab colors.
@@ -92,17 +94,22 @@ release would need input handling beyond Zellij's keybinding interface. [Zellij 
 
 ## Command palette
 
-Zellij opens `dev --commands` in a floating pane on `Alt+Shift+P`. The script
-uses the same fzf interface as the project chooser. Enter runs the selected
-command and Esc dismisses the palette. It includes `Reset layout`, `Switch
-project`, `Session Manager`, and the same tool names shown in the pane frames.
-`Alt+Shift+P` takes over the preset's pane group-marking shortcut.
+Zellij opens the command palette in a floating pane on `Alt+Shift+P`. The
+catalog in [`dev`](home/.local/bin/dev) lists project commands and the native
+Zellij actions used in the workflow. Search by action, shortcut or origin.
+`Dev` labels bindings set by the project workflow and `Zellij` labels
+bindings provided by the `unlock-first` preset. A dash marks an action without
+a bound key. `Alt+Shift+P` takes over the preset's pane group-marking shortcut.
+
+`Toggle pane zoom` uses Zellij fullscreen on the tiled pane under the
+palette. Run it again to restore the previous split and pane sizes. Zellij
+still has its built-in `Ctrl+G`, `p`, `f` sequence for the same operation.
 
 [`dev.kdl`](home/.config/zellij/layouts/dev.kdl) is the standalone layout used
 when creating a project session. `Reset layout` uses a named native swap
 layout to arrange the `Code` tab. It brings existing tool panes back by ID,
-starts missing tools, and restores the `Yazi` tab if needed. When upgrading an
-older session, it moves the existing tools into a `Code` tab with the current
+starts missing tools, and restores the `Yazi` and `Lazygit` tabs if needed.
+When upgrading an older session, it moves the existing tools into a `Code` tab with the current
 header and editor spacer. A `Yazi` tab containing leftover panes from the older
 reset is kept as `Recovery <id>` so its processes stay available. Zellij closes a tab if
 moving its last pane empties it. [Zellij swap layouts](https://zellij.dev/documentation/swap-layouts)

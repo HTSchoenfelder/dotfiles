@@ -109,6 +109,10 @@ Direct Alt shortcuts remain active in Locked mode:
 | `Alt+,` | Switch immediately to the previous Zellij session |
 | `Alt+E` / `Alt+X` / `Alt+T` | Focus Neovim / Codex / Terminal in a project session |
 
+The Zellij command palette labels shortcuts by origin and includes `Open Lazygit`
+and `Toggle pane zoom`. Pane zoom also has the native sequence
+`Ctrl+G`, `p`, `f`.
+
 `Alt+P` and `Alt+Shift+P` replace the preset's pane grouping bindings.
 `Ctrl+G`, then `o`, then `w`
 is the preset sequence for the Session Manager from Locked mode.
