@@ -13,11 +13,17 @@ All three start in the project directory. The stack gives Codex and terminal
 output the full height of the right side. Only one of the two is visible at a
 time.
 
-The Neovim Explorer opens on the left at 30 columns. The `Codex` and
+The Neovim Explorer opens on the left at 35 columns. The `Codex` and
 `Terminal` labels sit side by side above the expanded pane. A blank row
 above Neovim aligns the rounded frames and their content. In the Explorer,
 `l` shows the selected file in the editor and keeps focus in the tree.
-`Enter` opens the file and transfers focus to the editor.
+`Enter` opens the file and transfers focus to the editor. A blue `▶`
+and a bold, underlined name identify the file shown in the editor.
+Directories use bold names, with `▸` when closed or `▾` when open directly
+before the folder icon.
+`/` opens the filter and `Esc` clears it and returns to the tree. Git
+status colors the filename and is shown at the right edge alongside
+diagnostics. `M` marks a modified file.
 
 The `Code` tab holds those three panes. `Yazi` and `Lazygit` have separate
 full-width tabs that stay open while working in `Code`. Both start in the

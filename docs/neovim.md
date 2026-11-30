@@ -11,7 +11,15 @@ Catppuccin Mocha is selected through LazyVim's `colorscheme` option in
 integrations. The Snacks explorer and Find Files picker show hidden entries
 (names starting with `.`) by default, configured in `lua/plugins/snacks.lua`.
 Both keep their usual Git ignore behavior. The explorer opens on the left at
-30 columns.
+35 columns. The tree lines are muted. A blue `▶` and a bold, underlined
+name identify the file displayed in the editor. Directories use bold names
+with `▸` for closed and `▾` for open directly before the folder icon. Git
+status colors filenames and appears at the right edge alongside diagnostics.
+`M` marks a modified
+file, `●` marks a staged change, and `?` marks an untracked file.
+The warning triangle indicates a warning, and the circled
+`i` indicates an informational diagnostic. A collapsed folder can show the
+highest severity in its descendants.
 
 | Shortcut | Action |
 | --- | --- |
@@ -19,6 +27,8 @@ Both keep their usual Git ignore behavior. The explorer opens on the left at
 | `Ctrl+Shift+P` | Open the Neovim command palette in Normal mode |
 | `l` in the Explorer | Show the selected file and keep focus in the tree, or toggle a directory |
 | `Enter` in the Explorer | Open and focus the selected file, or toggle a directory |
+| `/` in the Explorer | Show and focus the filter |
+| `Esc` in the Explorer filter | Clear the filter and return to the tree |
 
 Showing a file replaces the buffer visible in the editor window. A newly
 shown file stays out of the listed buffers until opened. Loading a file can

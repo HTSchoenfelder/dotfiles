@@ -197,7 +197,7 @@ native Session Manager.
 `Alt+E`, `Alt+X` and `Alt+T` focus Neovim, Codex and Terminal respectively.
 The Codex and Terminal labels share one row above the active pane. A blank
 row above Neovim keeps the editor and the active right pane the same height.
-Kitty uses 14-point Agave Nerd Font. The Neovim Explorer opens at 30 columns.
+Kitty uses 14-point Agave Nerd Font. The Neovim Explorer opens at 35 columns.
 `Alt+Y` opens the project's dedicated Yazi tab. Lazygit has its own tab and can
 be opened from the command palette. `Alt+H/J/K/L` retain directional navigation.
 `Alt+Shift+P` opens the palette, with shortcut origins labeled `Dev` or `Zellij`.
