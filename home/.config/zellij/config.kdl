@@ -219,6 +219,9 @@ show_startup_tips false
 // show_release_notes false
 keybinds preset="unlock-first" primary="Ctrl" secondary="Alt" {
     shared {
+        // Kitty sends these directly to the desktop client, even while unfocused.
+        bind "Ctrl Shift F11" { Run "dev" "--desktop-session" "terminal" "--switch" { background true; }; }
+        bind "Ctrl Shift F12" { Run "dev" "--desktop-session" "project" "--switch" { background true; }; }
         bind "Alt Shift s" {
             LaunchOrFocusPlugin "session-manager" {
                 floating true

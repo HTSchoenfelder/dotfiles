@@ -33,10 +33,10 @@ distinct window becomes available.
 “App Key” means a configured application or two-entry application group pressed
 with `mainMod`. Direct keys are `J` for the regular Zellij session, `K` for the
 last development project, `L` for Chrome, `;` for Obsidian and
-`O` for KeePassXC. The two session keys use the same slot lifecycle. Hyprland
-waits for the launched Kitty window's Zellij title before placing it in the
-requested slot. Group key `I` cycles Google Chat then Google
-Meet; `U` cycles Gmail then Google Calendar. The groups use the same Rofi cycling
+`O` for KeePassXC. The two session keys switch Zellij in the same Kitty window.
+Hyprland waits for its session title and focuses the window in the focused slot.
+Group key `I` cycles Google Chat then Google Meet. `U` cycles Gmail then Google
+Calendar. The groups use the same Rofi cycling
 and modifier-release acceptance as Comma Selection, and Shift reverses their
 order. Held `F` requests instance selection after choosing the application, held
 `S` targets the other slot, and both modifiers compose.
@@ -79,16 +79,11 @@ remembered vacancy or replace their original focused slot. Floating utility
 windows/dialogs, hidden group members outside the Parking container, special
 workspaces and project overlays are excluded from slot selection and refill.
 
-Modal windows open floating and centered. XDG FileChooser requests use Yazi in
-a dedicated Kitty window. Interactive `y` sessions launched from Zellij use the
-same direct-Kitty path because Zellij currently corrupts Yazi's Kitty image
-previews. The shell wrapper suppresses only Kitty's harmless inactive
-`draw_bg_bitfield` shader diagnostic while retaining other stderr output. The
-portal wrapper and interactive shell wrapper both use the `yazi-overlay` class,
-keeping them floating, centered, borderless, outside groups and outside layout
-slots. The rule temporarily retains the previous `yazi-file-picker` class so an
-installed pre-rebuild wrapper remains usable. Their fixed 1280 × 760 size
-matches the fallback GTK portal-dialog limit. The GTK rule remains for
+Modal windows open floating and centered. XDG FileChooser requests and the
+interactive `y` wrapper launch Yazi in a temporary tab in the shared Kitty window.
+The wrapper waits for Yazi to exit so it can return the selected files or current
+directory. The floating window rule covers portal wrappers from earlier NixOS
+generations until the next rebuild. The GTK rule remains for
 applications that bypass the FileChooser portal or use other GTK portal
 interfaces; a live VS Code `Open File` request otherwise asked for the display's
 full height after becoming floating. The termfilechooser service receives the
@@ -141,7 +136,7 @@ Comma Selection instead of Hyprland's direct `/` and `Shift + /` actions.
 | --- | --- |
 | `config/application_shortcuts.lua` | Ctrl shortcuts and application-specific mappings |
 | `config/navigation.lua` | Modifiers, direct applications, application groups and navigation preferences |
-| `config/project_overlays.lua` | Project overlay tools and hidden workspace |
+| `config/project_overlays.lua` | Project tool commands |
 | `config/workspaces.lua` | Master layout, workspace icons and Parking destination |
 | `config/keybindings.lua` | Bindings and composition of navigation/launcher actions |
 | `config/hardware_keys.lua` | Volume, microphone, brightness and playback keys |
@@ -155,7 +150,7 @@ Comma Selection instead of Hyprland's direct `/` and `Shift + /` actions.
 | `lib/shortcut_forwarding.lua` | Native shortcut delivery to the focused application |
 | `lib/dot_mode.lua` | Dot mode lifecycle and persistent native notification |
 | `lib/monitor_configuration.lua` | Host monitor rules, Rofi display toggling and deferred workspace-role repair |
-| `lib/project_overlays.lua` | Project discovery and reusable floating Kitty overlays |
+| `lib/project_overlays.lua` | Project discovery and reusable Kitty tool tabs |
 | `lib/launcher_data.lua` | Shared launcher file loading and validation |
 | `lib/command_launcher.lua` | Configured command parsing and execution after selection |
 | `lib/text_launcher.lua` | Emoji/snippet parsing and insertion into the original window |
@@ -177,8 +172,6 @@ workspace transitions retain their separate timing.
 VLC overrides the global active, inactive and fullscreen opacity to remain opaque.
 
 Normal active borders retain the Catppuccin Mocha Green–Sky–Mauve gradient.
-Focused project overlays override it with solid Catppuccin Mocha Sky; hidden
-overlays need no inactive override.
 
 Rofi owns the keyboard after its layer opens. Hyprland temporarily disables the
 cycle bindings so Rofi can process repeated presses, Shift and modifier releases.
@@ -220,11 +213,11 @@ monitor. `Q` uses a drag selection with `Escape` to cancel. `A` captures the are
 within the active window's bounds. Hyprshot saves a timestamped PNG in
 `~/screenshots`, copies the image to the clipboard and shows a preview notification.
 `/` toggles the active display split. `B` selects and toggles connected
-displays. `V`, `G` and `J` toggle project Neovim, Lazygit and terminal overlays;
-`W` hides all project overlays. `Y` shows the current Spotify track. `E` and `T`
+displays. `V`, `G` and `J` toggle project Neovim, Lazygit and terminal tabs.
+`W` returns to Zellij. `Y` shows the current Spotify track. `E` and `T`
 select emojis and snippets. The submap resets before the selected tool opens.
 Neovim receives the project directory as `.` in addition to inheriting it as its
-working directory, so the overlay opens the project rather than an empty dashboard.
+working directory, so the tool opens in the project.
 `mainMod + R` still opens the application launcher. `mainMod + Shift + P` opens
 the actionable shortcut catalog through the same Rofi picker infrastructure,
 matching the command-palette shape. `mainMod + Shift + R` selects configured
@@ -249,7 +242,7 @@ window. Chrome maps them to `Ctrl+Shift+A`, `Alt+Left`, `Ctrl+Shift+Tab`,
 
 The former shell launchers and legacy Hyprland fragments have been retired. Lua
 now owns window/application navigation, text and command selection, shortcut
-forwarding, screenshots, monitor toggling and project overlays. The discarded
+forwarding, screenshots, monitor toggling and project tool tabs. The discarded
 multi-project startup, Chrome-profile tagging and twenty-workspace workflows are
 outside the current design.
 
@@ -269,7 +262,7 @@ The scenarios cover slot replacement and cross-display swaps, Shift targeting,
 close/refill focus and ordering, exhausted Parking, session-state restoration,
 monitor MRU and empty/single displays, workspace changes and launch races,
 cycling, cancellation, reload, the shortcut catalog, player actions, shortcut
-forwarding, command selection, monitor toggling, project overlays, urgent window
+forwarding, command selection, monitor toggling, project tool tabs, urgent window
 placement and chooser labels, modal rules and text insertion.
 Validate configuration/API calls with the installed Hyprland's `--verify-config`.
 Use a running session for Rofi's real keyboard and layer lifecycle; Lua mocks do

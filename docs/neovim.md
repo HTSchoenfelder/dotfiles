@@ -8,9 +8,9 @@ The former isolated `nvim-lazyvim` test configuration is no longer used.
 
 Catppuccin Mocha is selected through LazyVim's `colorscheme` option in
 `lua/plugins/catppuccin.lua`. LazyVim supplies the Catppuccin plugin and its
-integrations. The Snacks explorer and Find Files picker show hidden entries
-(names starting with `.`) by default, configured in `lua/plugins/snacks.lua`.
-Both keep their usual Git ignore behavior. The explorer opens on the left at
+integrations. The Snacks explorer, Find Files and Grep include hidden files and
+directories by default, as configured in `lua/plugins/snacks.lua`. Git ignore
+rules still apply. The explorer opens on the left at
 35 columns. The tree lines are muted. A blue `▶` and a bold, underlined
 name identify the file displayed in the editor. Directories use bold names
 with `▸` for closed and `▾` for open directly before the folder icon. Git
@@ -25,6 +25,7 @@ highest severity in its descendants.
 | --- | --- |
 | `Ctrl+P` | Find Files in the project root in Normal mode |
 | `Ctrl+Shift+P` | Open the Neovim command palette in Normal mode |
+| `Space`, `s`, `g` or `Space`, `/` | Search file contents in the project root |
 | `l` in the Explorer | Show the selected file and keep focus in the tree, or toggle a directory |
 | `Enter` in the Explorer | Open and focus the selected file, or toggle a directory |
 | `/` in the Explorer | Show and focus the filter |

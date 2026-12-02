@@ -28,9 +28,12 @@ local windows = window_navigation.new({
     parking_workspace = workspaces.parking,
     launch_timeout_ms = settings.launch_timeout_ms,
     state_file = settings.slot_state_file,
+    session_desktop = session_desktop,
+    terminal_classes = settings.terminal_classes,
 }, picker)
 local spaces = workspace_navigation.new(picker)
-local overlays = project_overlays.new(require("config.project_overlays"))
+local overlays = project_overlays.new(require("config.project_overlays"),
+    session_desktop.launcher, windows.focus_terminal)
 
 shortcut_forwarding.bind(require("config.application_shortcuts"), shortcut_catalog)
 
@@ -57,17 +60,10 @@ hl.bind(settings.modifier .. " + " .. settings.other_slot_key, hl.dsp.no_op(),
     { description = "Target other slot" })
 hl.bind(settings.modifier .. " + " .. settings.filter_key, hl.dsp.no_op(),
     { description = "Filter application instances" })
-local terminal
 local applications_by_id = {}
 for _, application in ipairs(settings.applications) do
     assert(application.id and not applications_by_id[application.id], "Application IDs must be unique")
     applications_by_id[application.id] = application
-    local kind = application.session_kind
-    if kind then
-        application.matches_title = function(title, any_session)
-            return session_desktop.matches(kind, title, any_session)
-        end
-    end
 end
 local function remember_session(window)
     if window and settings.terminal_classes[window.class:lower()] then session_desktop.remember(window.title) end
@@ -86,7 +82,7 @@ local function focused_application()
         return { class = "kitty", window_classes = settings.terminal_classes }
     end
     for _, application in ipairs(settings.applications) do
-        if not application.session_kind and active.class:lower() == application.class:lower() then return application end
+        if active.class:lower() == application.class:lower() then return application end
     end
     return { class = active.class }
 end
@@ -96,7 +92,6 @@ local function selection_target()
 end
 
 for _, application in ipairs(settings.applications) do
-    if application.id == "terminal" then terminal = application end
     if application.key then
         bind(application.key, function()
             windows.activate(application, { target = selection_target() },
@@ -116,7 +111,8 @@ for _, application in ipairs(settings.applications) do
             end)
     end
 end
-assert(terminal, "Kitty must be configured as a navigation application")
+bind("J", function() windows.session("terminal") end, "Switch to terminal session", "Applications")
+bind("K", function() windows.session("project") end, "Switch to last development project", "Applications")
 
 local function cycle_application_group(group, direction, filtered, target)
     if picker.is_open() then return end
@@ -159,7 +155,7 @@ for _, group in ipairs(settings.application_groups) do
 end
 local reset_workspaces = workspace_reset.new({
     workspaces = workspaces,
-    activate_terminal = function() windows.activate(terminal, { replace_layout = true }, false) end,
+    activate_terminal = function() windows.session("terminal", { replace_layout = true }) end,
 })
 monitor_configuration.set_workspace_reconciler(reset_workspaces.restore_roles)
 
@@ -275,7 +271,7 @@ dot_mode.bind({
         { key = "J", description = "Toggle project terminal", run = function()
             overlays.toggle("terminal")
         end },
-        { key = "W", description = "Hide all project overlays", run = overlays.hide_all },
+        { key = "W", description = "Return to Zellij", run = overlays.hide_all },
         { key = "Y", description = "Show now playing", run = function()
             media_controls.show_now_playing("spotify")
         end },

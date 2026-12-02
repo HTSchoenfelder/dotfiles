@@ -54,12 +54,7 @@ function shortcuts.start(services)
     function() mediaControls:cycle(-1) end)
   shortcuts.mediaControls = mediaControls
 
-  local overlays = ProjectOverlays.new({
-    repository = services.repository,
-    gate = services.gate,
-    kittyApp = config.paths.kittyApp,
-  })
-  overlays:start()
+  local overlays = ProjectOverlays.new(os.getenv("HOME") .. "/.local/bin/kitty-desktop")
   local textLauncher = TextLauncher.new(services.chooserFactory)
   shortcuts.dotMode = DotMode.new({
     modifiers = config.hyper,

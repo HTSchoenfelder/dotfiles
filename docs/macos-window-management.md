@@ -137,7 +137,7 @@ Shift starts at the second app; `F` requests an instance chooser after acceptanc
 and `S` retains the other-slot destination captured when the group chooser opened.
 The Google apps are identified by the bundle IDs of the installed Chrome PWAs.
 
-## Application and overlay lifecycle
+## Application and terminal lifecycle
 
 Application launch uses asynchronous `/usr/bin/open -g` tasks so a pending launch
 does not intentionally steal focus. A request generation prevents a late result
@@ -148,17 +148,16 @@ application's windows instead of inventorying every desktop window. Repeating an
 action skips native focus and frame calls when both already match the requested
 slot, avoiding redundant Accessibility redraws.
 
-`MainMod + J` opens the regular Zellij session and `MainMod + K` opens the
-last development project. Both use Kitty's Zellij title to match an existing
-window. Hammerspoon launches Kitty with the shared session helper when needed.
+`MainMod + J` switches to the regular Zellij session and `MainMod + K` switches to
+the last development project in the same Kitty window. Hammerspoon waits for the
+new title before placing and focusing the window, and uses the shared launcher
+only when no Kitty window exists.
 The helper recreates stopped project sessions from `dev.kdl` using the project
 registry. Use the application launcher (`MainMod + R`) to open VS Code or the
 window chooser (`MainMod + P`) to select an existing window.
 
-Project overlays are ordinary Kitty windows. Toggling an overlay restores and
-centres that window on the active display; toggling it off minimizes only that
-window. Only one project overlay is kept visible at a time. No hidden workspace is
-required.
+Project tools open in tabs in the same Kitty window. Toggling the active tool or
+pressing Dot Mode `W` returns to the Zellij tab and keeps the tool running.
 
 Dot Mode dismisses its notice and starts capture on release of `Q`, `A` or `Z`.
 `Q` opens the native region crosshair, with `Escape` to cancel. `A` captures the
@@ -220,7 +219,7 @@ assumed state after a Hammerspoon or device restart until the next interaction.
   shortcut and text-navigation translation layer. Its ownership and remaining
   application-specific work are described in
   [macOS keyboard parity](macos-keyboard-parity.md).
-- Dot Mode owns screenshots, text launchers and minimized project overlays.
+- Dot Mode owns screenshots, text launchers and project tool shortcuts.
 
 ## Platform differences
 
@@ -235,5 +234,5 @@ assumed state after a Hammerspoon or device restart until the next interaction.
 - Hammerspoon state lives in Lua memory and is rebuilt after reload; Hyprland
   preserves its slot vacancies across config reloads within one compositor session.
 
-VS Code project overlays require a path-bearing title such as
+VS Code project tools require a path-bearing title such as
 `~/dotfiles | Code`. Non-path titles are rejected rather than guessed.

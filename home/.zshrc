@@ -39,12 +39,11 @@ alias shl='start-hyprland'
 
 function y() {
 	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd exit_status
-	if [[ -n "${ZELLIJ:-}" ]] && command -v kitty &> /dev/null \
+	if [[ -n "${ZELLIJ:-}" ]] && command -v kitty-desktop &> /dev/null \
 			&& [[ "$OSTYPE" == darwin* || -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]]; then
-		kitty --class yazi-overlay --title Yazi \
+		kitty-desktop wait Yazi \
 			env -u ZELLIJ -u ZELLIJ_SESSION_NAME -u ZELLIJ_PANE_ID \
-			yazi "$@" --cwd-file="$tmp" \
-			2> >(sed '/The uniform: draw_bg_bitfield is not active in the linked GPU program:/d' >&2)
+			"$(command -v yazi)" "$@" --cwd-file="$tmp"
 	else
 		command yazi "$@" --cwd-file="$tmp"
 	fi

@@ -84,24 +84,20 @@ gate:next()
 appNavigation:_waitForWindow({bundleID = "example.app"}, {request = {generation = staleGeneration}})
 assert(activated == nil)
 
-local regular = {id = 20, appName = "Kitty", title = "terminal"}
-local project = {id = 21, appName = "Kitty", title = "my-project | Codex"}
+local launchedWindow = {id = 21, appName = "Example", title = "New window"}
 local launchCount, finishLaunch = 0, nil
 hs.application = {get = function() return {} end}
 appNavigation._launch = function(_, _, _, _, callback)
   launchCount = launchCount + 1
   finishLaunch = callback
 end
-local projectSession = {
-  bundleID = "example.app",
-  matchesTitle = function(title) return title == project.title end,
-}
-records = {regular}
-appNavigation:activate(projectSession, "focused", false)
-appNavigation:activate(projectSession, "focused", false)
+local application = {bundleID = "example.app"}
+records = {}
+appNavigation:activate(application, "focused", false)
+appNavigation:activate(application, "focused", false)
 assert(launchCount == 1 and activated == nil)
-records = {regular, project}
+records = {launchedWindow}
 finishLaunch(true)
-assert(activated == project)
+assert(activated == launchedWindow)
 
 print("Hammerspoon application navigation tests passed")

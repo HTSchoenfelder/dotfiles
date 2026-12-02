@@ -153,9 +153,11 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    tab, put Lazygit before Code and zoom the editor. Press `Ctrl+.`, then
    `R` and check that Code, Yazi and Lazygit are back in order, the split
    and stack are restored, and the moved tools retain their running state.
-   Use `mainMod + J` and `mainMod + K` to switch between a disposable regular
-   session and development session. Close each Kitty window and verify that
-   its shortcut reattaches to the same pane IDs. Add an extra tab in the
+   Focus another app and use `mainMod + J` and `mainMod + K` to switch between a
+   disposable regular session and development session. Verify that both shortcuts
+   focus the same Kitty window after switching. Check the same flow from a Kitty
+   tool tab. Close the Kitty window and verify that either shortcut reattaches
+   to the same pane IDs. Add an extra tab in the
    disposable project, quit its Zellij session, then press `mainMod + K`.
    Confirm that the standard tabs open and the tools start immediately.
    Quit it once more and open it from `Alt+P` in the regular session.

@@ -16,9 +16,9 @@ return {
         configure = false,
       },
       picker = {
+        hidden = true,
         sources = {
           explorer = {
-            hidden = true,
             layout = {
               hidden = { "input" },
               auto_hide = { "input" },

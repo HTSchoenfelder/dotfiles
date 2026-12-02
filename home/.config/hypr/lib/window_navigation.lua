@@ -4,13 +4,11 @@ local slot_layout = require("lib.slot_layout")
 local overlays = require("lib.project_overlays")
 local window_navigation = {}
 
-local function matches_application(window, application, any_session)
+local function matches_application(window, application)
     if not application then return true end
     local class = window.class:lower()
-    local matches_class = class == application.class:lower()
+    return class == application.class:lower()
         or (application.window_classes and application.window_classes[class])
-    return matches_class
-        and (not application.matches_title or application.matches_title(window.title, any_session))
 end
 
 local function monitor_position(monitor)
@@ -48,10 +46,10 @@ local function other_monitor()
     return monitors[current_index % #monitors + 1]
 end
 
-function window_navigation.list(application, parking, any_session)
+function window_navigation.list(application, parking)
     local windows = {}
     for _, window in ipairs(hl.get_windows({ mapped = true })) do
-        if slot_layout.eligible(window, parking) and matches_application(window, application, any_session) then
+        if slot_layout.eligible(window, parking) and matches_application(window, application) then
             windows[#windows + 1] = window
         end
     end
@@ -68,8 +66,8 @@ end
 function window_navigation.new(options, picker)
     local navigation = {}
     local parking_workspace = tostring(options.parking_workspace)
-    local function list(application, any_session)
-        return window_navigation.list(application, parking_workspace, any_session)
+    local function list(application)
+        return window_navigation.list(application, parking_workspace)
     end
     local function normalize_parking()
         local parked = {}
@@ -111,12 +109,12 @@ function window_navigation.new(options, picker)
     local finish_timer
 
     local function selectable_windows(application)
-        local windows = list(application, true)
+        local windows = list(application)
         for _, window in ipairs(hl.get_windows({ mapped = true })) do
             if urgent[window.address] and window.floating and not window.hidden
                 and window.workspace and not window.workspace.special
                 and not overlays.is_overlay(window)
-                and matches_application(window, application, true) then
+                and matches_application(window, application) then
                 windows[#windows + 1] = window
             end
         end
@@ -192,6 +190,48 @@ function window_navigation.new(options, picker)
         slots.schedule_refill()
     end
 
+    local sessions
+    local terminal = { class = "kitty", window_classes = options.terminal_classes }
+    if options.session_desktop then
+        local desktop = options.session_desktop
+        sessions = desktop.new({
+            attempts = options.launch_timeout_ms / 100,
+            later = function(callback)
+                hl.timer(function() if not stopped then callback() end end,
+                    { timeout = 100, type = "oneshot" })
+            end,
+            find = function(callback) callback(list(terminal)[1]) end,
+            switch = function(kind) process.spawn({ desktop.launcher, "switch", kind }) end,
+            launch = function(kind, request)
+                process.spawn({ desktop.launcher, "start", kind },
+                    { workspace = request.workspace .. " silent", no_initial_focus = true })
+            end,
+            finish = function(window, request, launched, superseded)
+                if window then opening[window.address] = nil end
+                if superseded then return end
+                if request_is_current(request) then
+                    if window then select(window, request)
+                    else compositor.notify("Zellij session did not open.") end
+                elseif launched and window then
+                    move(window, parking_workspace)
+                end
+            end,
+        })
+    end
+
+    function navigation.session(kind, request_options)
+        picker.cancel()
+        local request = create_request(request_options)
+        if request then sessions.request(kind, request) end
+    end
+
+    function navigation.focus_terminal()
+        local window = list(terminal)[1]
+        if not window then return end
+        local request = create_request()
+        if request then select(window, request) end
+    end
+
     local function select_window(application, windows, request, cycle_key, initial_index)
         local items = {}
         for _, window in ipairs(windows) do
@@ -238,10 +278,7 @@ function window_navigation.new(options, picker)
     end
 
     local function waiting_for_session_title(window)
-        for application in pairs(pending_launches) do
-            if application.launch_class == window.class then return true end
-        end
-        return false
+        return sessions and sessions.launching() and matches_application(window, terminal)
     end
 
     local function schedule_launch_completion()
@@ -313,7 +350,7 @@ function window_navigation.new(options, picker)
         picker.cancel()
         local request = create_request(request_options)
         if not request then return end
-        local windows = choose_instance and selectable_windows(application) or list(application, request.target == "other")
+        local windows = choose_instance and selectable_windows(application) or list(application)
         local excluded = slots.excluded(request.slot)
         local had_windows = #windows > 0
         if excluded then

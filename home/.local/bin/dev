@@ -21,12 +21,63 @@ remember_desktop_session() {
     mv -f -- "$record" "$last_file"
 }
 
+switch_session() {
+    destination=$1
+    shift
+    if [ -z "${DOTFILES_DESKTOP_SWITCH:-}" ]; then
+        exec zellij action switch-session "$@" "$destination"
+    fi
+
+    before=$(desktop_clients "$destination")
+    zellij action switch-session "$@" "$destination"
+    mark_on_attach "$destination" "$before"
+}
+
+desktop_clients() {
+    zellij --session "$1" action list-clients 2>/dev/null |
+        awk '$1 ~ /^[0-9]+$/ { print $1 }'
+}
+
+mark_on_attach() {
+    destination=$1
+    before=$2
+    attempts=0
+    # Zellij can leave the old Kitty title when the attached pane has a default title.
+    while [ "$attempts" -lt 50 ]; do
+        clients=$(desktop_clients "$destination")
+        if [ -n "$clients" ] && printf '%s\n' "$clients" | grep -Fxvq -e "$before"; then
+            exec "$HOME/.local/bin/kitty-desktop" mark "$destination"
+        fi
+        attempts=$((attempts + 1))
+        sleep 0.1
+    done
+    return 1
+}
+
+attach_session() {
+    destination=$1
+    shift
+    if [ -n "${DOTFILES_DESKTOP_ATTACH:-}" ]; then
+        unset DOTFILES_DESKTOP_ATTACH
+        before=$(desktop_clients "$destination")
+        mark_on_attach "$destination" "$before" </dev/null >/dev/null 2>&1 &
+    fi
+    exec zellij "$@" attach --create "$destination"
+}
+
 attach_desktop_session() {
     kind=$1
     case "$kind" in terminal|project) ;; *) return 2 ;; esac
-    unset ZELLIJ ZELLIJ_SESSION_NAME ZELLIJ_PANE_ID
+    if [ "${2:-}" = --switch ]; then
+        export DOTFILES_DESKTOP_SWITCH=1
+    else
+        unset ZELLIJ ZELLIJ_SESSION_NAME ZELLIJ_PANE_ID
+        export DOTFILES_DESKTOP_ATTACH=1
+        # Mark the Kitty tab independently of Zellij's changing window title.
+        printf '\033]1337;SetUserVar=dotfiles-zellij=MQ==\007'
+    fi
     export START_ZELLIJ=0
-    export PATH="$PATH:/run/current-system/sw/bin"
+    export PATH="$HOME/.local/bin:$PATH:/run/current-system/sw/bin"
     mkdir -p "$project_paths"
     last_file="${project_paths%/*}/desktop-$kind"
     last=
@@ -62,14 +113,17 @@ attach_desktop_session() {
             suffix=$((suffix + 1))
         done
     fi
-    # Attaching to an existing session can leave Kitty's initial title in place.
-    printf '\033]0;%s\007' "$target"
     if [ "$kind" = project ]; then
         directory=$(project_directory "$target") || return 1
         exec "$0" "$directory"
     fi
     remember_desktop_session terminal "$target"
-    exec zellij attach --create "$target"
+    if [ -n "${ZELLIJ_SESSION_NAME:-}" ]; then
+        [ "$(current_session)" != "$target" ] || return 0
+        switch_session "$target"
+        return
+    fi
+    attach_session "$target"
 }
 
 project_label() {
@@ -506,7 +560,8 @@ COMMAND
 }
 
 if [ "${1:-}" = --desktop-session ]; then
-    attach_desktop_session "$2"
+    attach_desktop_session "$2" "${3:-}"
+    exit $?
 fi
 
 if [ -n "${ZELLIJ_SESSION_NAME:-}" ]; then
@@ -622,8 +677,9 @@ if [ -n "${ZELLIJ_SESSION_NAME:-}" ]; then
     if [ "$ZELLIJ_SESSION_NAME" = "$session" ]; then
         exit 0
     fi
-    exec zellij action switch-session --layout "$layout" --cwd "$directory" "$session"
+    switch_session "$session" --layout "$layout" --cwd "$directory"
+    exit $?
 fi
 
 cd -- "$directory"
-exec zellij --layout "$layout" attach --create "$session"
+attach_session "$session" --layout "$layout"

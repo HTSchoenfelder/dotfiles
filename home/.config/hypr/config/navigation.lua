@@ -11,12 +11,6 @@ return {
     launch_timeout_ms = 15000,
     terminal_classes = terminal_classes,
     applications = {
-        { id = "terminal", name = "Terminal session", key = "J", class = "kitty", session_kind = "terminal",
-            description = "Open terminal session", window_classes = terminal_classes, launch_class = "zellij-terminal",
-            command = { "kitty", "--class", "zellij-terminal", "dev", "--desktop-session", "terminal" } },
-        { id = "development", name = "Development session", key = "K", class = "kitty", session_kind = "project",
-            description = "Open last development project", window_classes = terminal_classes, launch_class = "zellij-dev",
-            command = { "kitty", "--class", "zellij-dev", "dev", "--desktop-session", "project" } },
         { id = "code", name = "VS Code", class = "code", command = { "code" } },
         { id = "chrome", name = "Chrome", key = "L", class = "google-chrome", command = { "google-chrome-stable" } },
         {

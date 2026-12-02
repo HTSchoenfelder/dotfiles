@@ -72,45 +72,41 @@ test("app selection does not refill a remembered vacancy on another display", fu
     assert(browser.workspace.id == 10 and #session.orders["2"] == 0)
 end)
 
-test("J and K select separate Zellij sessions and remember a session switch in Kitty", function(session)
-    for _, name in ipairs({ "test-first-project", "test-last-project" }) do
-        local file = assert(io.open(project_registry .. "/" .. name, "w"))
-        file:write(project_path, "\n")
-        file:close()
-    end
-    local normal = session.add("kitty", 10, 0)
-    normal.title = "test-terminal | Shell"
-    local project = session.add("kitty", 1, 0)
-    project.title = "test-first-project | Neovim"
-    session.focus(project)
-    session.press(modifier .. "J")
-    assert(session.focused == normal)
-    normal.title = "test-terminal"
-    session.emit("window.title", normal)
+test("J and K switch the same unfocused Kitty window and wait for the session title", function(session)
+    local record = assert(io.open(project_registry .. "/test-project", "w"))
+    record:write(project_path, "\n")
+    record:close()
+    local kitty = session.add("kitty", 10, 0)
+    kitty.title = "test-terminal | Shell"
+    local browser = session.add("google-chrome", 1, 0)
+    session.focus(browser)
     session.press(modifier .. "K")
-    assert(session.focused == project and #session.commands == 0)
+    assert(session.focused == browser)
+    assert(session.commands[1].arguments[2] == "switch" and session.commands[1].arguments[3] == "project")
+    session.press(modifier .. "K")
+    kitty.title = "test-project | Neovim"
+    session.flush(100)
+    assert(session.focused == kitty and #session.commands == 1)
 
-    project.title = "test-last-project | Codex"
-    session.emit("window.title", project)
-    local remembered = assert(io.open(state_home .. "/zellij/desktop-project", "r"))
-    assert(remembered:read("*l") == "test-last-project")
-    remembered:close()
     session.press(modifier .. "J")
-    session.close_window(project)
-    session.press(modifier .. "K")
-    session.press(modifier .. "K")
-    assert(#session.commands == 1)
-    assert(table.concat(session.commands[1].arguments, " ") ==
-        "kitty --class zellij-dev dev --desktop-session project")
-    local attached = session.add("zellij-dev", 1, 0)
-    session.emit("window.open_early", attached)
-    session.emit("window.open", attached)
+    assert(session.commands[2].arguments[2] == "switch" and session.commands[2].arguments[3] == "terminal")
+    kitty.title = "test-terminal"
+    session.flush(100)
+    assert(session.focused == kitty and kitty.workspace.id == 1)
+    session.close_window(kitty)
     session.flush()
-    assert(session.focused == normal)
-    attached.title = "test-last-project | Codex"
-    session.emit("window.title", attached)
-    session.flush()
-    assert(session.focused == attached)
+    session.press(modifier .. "J")
+    session.press(modifier .. "K")
+    assert(#session.commands == 3 and session.commands[3].arguments[2] == "start")
+    local reopened = session.add("kitty", 1, 0)
+    reopened.title = "test-terminal"
+    session.emit("window.open_early", reopened)
+    session.emit("window.open", reopened)
+    session.flush(100)
+    assert(#session.commands == 4 and session.commands[4].arguments[2] == "switch")
+    reopened.title = "test-project | Codex"
+    session.flush(100)
+    assert(session.focused == reopened and #session.commands == 4)
 end)
 
 test("S app creates a second slot and retains the first slot focus", function(session)
@@ -1086,7 +1082,7 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
     rows:close()
     local arguments = table.concat(session.commands[#session.commands].arguments, " ")
 
-    assert(labels:find("Open terminal session", 1, true))
+    assert(labels:find("Switch to terminal session", 1, true))
     assert(arguments:find("window { width: calc(70% min 100ch); }", 1, true))
     assert(labels:find("Show command palette", 1, true))
     for _, command in ipairs(require("lib.command_launcher").items(
@@ -1097,9 +1093,9 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
     assert(labels:find("Show command palette%s+MainMod %+ Shift %+ P\n"))
     assert(labels:find("Run configured command%s+MainMod %+ Shift %+ R\n"))
     assert(labels:find("Paste from clipboard history%s+MainMod %+ V\n"))
-    assert(labels:find("Fill other slot with Terminal session%s+MainMod %+ S %+ J\n"))
-    assert(labels:find("Select Terminal session instance%s+MainMod %+ F %+ J\n"))
-    assert(labels:find("Select Terminal session instance for other slot%s+MainMod %+ F %+ S %+ J\n"))
+    assert(not labels:find("Fill other slot with Terminal session%s+MainMod %+ S %+ J\n"))
+    assert(not labels:find("Select Terminal session instance%s+MainMod %+ F %+ J\n"))
+    assert(not labels:find("Select Terminal session instance for other slot%s+MainMod %+ F %+ S %+ J\n"))
     assert(labels:find("Select focused application window for other slot%s+MainMod %+ F %+ S %+ P\n"))
     assert(labels:find("Cycle application windows backwards for other slot%s+MainMod %+ F %+ S %+ Shift %+ ,\n"))
     assert(labels:find("Cycle workspaces by last focus", 1, true))
@@ -1110,7 +1106,7 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
     assert(not labels:find("MainMod + . → R", 1, true))
     assert(labels:find("Capture region", 1, true))
     assert(labels:find("Raise volume", 1, true))
-    assert(labels:find("Open terminal session%s+MainMod %+ J\n"))
+    assert(labels:find("Switch to terminal session%s+MainMod %+ J\n"))
     assert(labels:find("Raise volume%s+XF86AudioRaiseVolume\n"))
     assert(not labels:find("catchall", 1, true))
     local row_width
@@ -1124,7 +1120,7 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
         assert(type(entry.action) == "function", "Missing catalog action: " .. entry.shortcut)
     end
 
-    session.choose(picker_index(session, labels:match("([^\n]*Open terminal session[^\n]*)")))
+    session.choose(picker_index(session, labels:match("([^\n]*Switch to terminal session[^\n]*)")))
     assert(session.focused == kitty and kitty.workspace.id == 1)
 end)
 
@@ -1203,119 +1199,37 @@ test("dot B refuses to disable the last active display", function(session)
     assert(session.notices[#session.notices].options.text == "The last enabled display must remain on.")
 end)
 
-test("project overlays reuse one floating Kitty window per project and tool", function(session)
+test("Dot Mode opens project tools as tabs in the existing Kitty window", function(session)
     local code = session.add("code", 1)
     code.title = project_path .. " | Code"
+    local kitty = session.add("kitty", 10)
     session.focus(code)
-    session.press(modifier .. "period")
-    session.press("J")
-    local launch = session.commands[#session.commands]
-    local class
-    for index, argument in ipairs(launch.arguments) do
-        if argument == "--class" then class = launch.arguments[index + 1] end
-    end
-    assert(class and launch.arguments[#launch.arguments] == "zsh")
-    assert(launch.rules.no_initial_focus)
-    local terminal = session.add(class, 1)
-    session.emit("window.open", terminal)
-    session.flush(50)
-    session.flush(30)
-    session.flush(30)
-    session.flush(30)
-    assert(session.focused == terminal and terminal.floating)
-    assert(terminal.centered and terminal.size[1] == 1824 and terminal.size[2] == 972 and session.group_denied)
     session.press(modifier .. "period")
     session.key_down("J")
-    assert(terminal.workspace.addressable_name == "1" and session.submap == "dot")
+    assert(#session.commands == 0 and session.submap == "dot")
     session.key_up("J")
-    assert(terminal.workspace.addressable_name == "special:project-overlays")
-    assert(session.submap == "reset")
-    assert(#session.commands == 1)
-end)
+    local command = session.commands[1].arguments
+    assert(command[2] == "project" and command[3]:match("^project%-tab%-terminal%-%x+$"))
+    assert(command[4] == project_path and command[5] == "zsh")
+    assert(session.focused == kitty and session.submap == "reset")
 
-test("project overlays remain floating across repeated hide and restore cycles", function(session)
-    local code = session.add("code", 1)
-    code.title = project_path .. " | Code"
-    session.focus(code)
-    session.press(modifier .. "period")
-    session.press("J")
-    local launch = session.commands[#session.commands]
-    local class
-    for index, argument in ipairs(launch.arguments) do
-        if argument == "--class" then class = launch.arguments[index + 1] end
-    end
-    local terminal = session.add(assert(class), 1)
-    terminal.retile_on_move = true
-    session.emit("window.open", terminal)
-    session.flush(50)
-    for _ = 1, 3 do session.flush(30) end
-
-    for _ = 1, 3 do
-        assert(terminal.workspace.addressable_name == "1" and terminal.floating and terminal.centered)
-        session.press(modifier .. "period")
-        session.press("J")
-        assert(terminal.workspace.addressable_name == "special:project-overlays")
-        terminal.centered = false
-        session.focus(code)
-        session.press(modifier .. "period")
-        session.press("J")
-        session.flush(30)
-        session.flush(30)
-        session.retile_on_next_center(terminal)
-        session.flush(30)
-        session.flush(30)
-        session.flush(30)
-        session.flush(30)
-    end
-    assert(terminal.workspace.addressable_name == "1" and terminal.floating and terminal.centered)
-    assert(#session.commands == 1)
-end)
-
-test("dot V opens Neovim and G opens Lazygit for the active project", function(session)
-    local code = session.add("code", 1)
-    code.title = project_path .. " | Code"
-    session.focus(code)
+    kitty.title = command[3]
     for _, expected in ipairs({ { "V", "nvim", "." }, { "G", "lazygit" } }) do
         session.press(modifier .. "period")
         session.press(expected[1])
         local arguments = session.commands[#session.commands].arguments
-        assert(arguments[#arguments - (expected[3] and 1 or 0)] == expected[2])
-        if expected[3] then assert(arguments[#arguments] == expected[3]) end
+        assert(arguments[2] == "project" and arguments[4] == project_path and arguments[5] == expected[2])
+        assert(arguments[6] == expected[3])
     end
-
-    local launch = session.commands[#session.commands]
-    local class
-    for index, argument in ipairs(launch.arguments) do
-        if argument == "--class" then class = launch.arguments[index + 1] end
-    end
-    local git = session.add(assert(class), 1)
-    session.emit("window.open", git)
-    session.flush(50)
-    for _ = 1, 3 do session.flush(30) end
-    assert(session.focused == git and git.workspace.addressable_name == "1")
-
     session.press(modifier .. "period")
-    session.key_down("G")
-    assert(git.workspace.addressable_name == "1" and session.submap == "dot")
-    session.key_up("G")
-    assert(git.workspace.addressable_name == "special:project-overlays" and session.submap == "reset")
-end)
-
-test("dot W hides every visible project overlay on release", function(session)
-    local terminal = session.add("project-overlay-terminal-2f746d70", 1)
-    local git = session.add("project-overlay-git-2f746d70", 1)
-    session.focus(git)
-    session.press(modifier .. "period")
-    session.key_down("W")
-    assert(terminal.workspace.addressable_name == "1" and git.workspace.addressable_name == "1")
-    session.key_up("W")
-    assert(terminal.workspace.addressable_name == "special:project-overlays")
-    assert(git.workspace.addressable_name == "special:project-overlays" and session.submap == "reset")
+    session.press("W")
+    assert(session.commands[#session.commands].arguments[2] == "session")
+    assert(session.focused == kitty and session.submap == "reset")
 end)
 
 os.getenv = getenv
 for _, path in ipairs({
-    project_registry .. "/test-first-project", project_registry .. "/test-last-project",
+    project_registry .. "/test-project",
     state_home .. "/zellij/desktop-project", state_home .. "/zellij/desktop-terminal",
     project_registry, state_home .. "/zellij", state_home,
 }) do

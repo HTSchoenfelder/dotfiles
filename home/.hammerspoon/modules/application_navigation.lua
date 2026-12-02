@@ -34,21 +34,6 @@ function ApplicationNavigation.new(options)
   }, ApplicationNavigation)
 end
 
-function ApplicationNavigation:_list(application, request, chooseInstance, callback)
-  self.repository:listForBundle(application.bundleID, function(windows)
-    if application.matchesTitle then
-      local matches = {}
-      for _, window in ipairs(windows) do
-        if application.matchesTitle(window.title, chooseInstance or request.mode == "other") then
-          matches[#matches + 1] = window
-        end
-      end
-      windows = matches
-    end
-    callback(windows)
-  end)
-end
-
 function ApplicationNavigation:_showOrChoose(windows, request, chooseInstance)
   if not request or not self.gate:isCurrent(request.generation) then return end
   local excluded = self.orchestrator:excluded(request)
@@ -75,7 +60,7 @@ function ApplicationNavigation:_showOrChoose(windows, request, chooseInstance)
 end
 
 function ApplicationNavigation:_launch(application, running, generation, callback)
-  if running and application.newWindowShortcut and not application.launchArguments then
+  if running and application.newWindowShortcut then
     hs.eventtap.keyStroke(
       application.newWindowShortcut.modifiers,
       application.newWindowShortcut.key,
@@ -86,7 +71,7 @@ function ApplicationNavigation:_launch(application, running, generation, callbac
     return
   end
 
-  local arguments = application.launchArguments or {"-g", "-b", application.bundleID}
+  local arguments = {"-g", "-b", application.bundleID}
   local task
   task = hs.task.new("/usr/bin/open", function(exitCode)
     self.launchTasks[generation] = nil
@@ -112,7 +97,7 @@ function ApplicationNavigation:_waitForWindow(application, launch)
   local function poll()
     local request = launch.request
     local chooseInstance = launch.chooseInstance
-    self:_list(application, request, chooseInstance, function(windows)
+    self.repository:listForBundle(application.bundleID, function(windows)
       if #windows > 0 then
         self:_finishLaunch(application)
         self:_showOrChoose(windows, request, chooseInstance)
@@ -144,7 +129,7 @@ function ApplicationNavigation:activate(application, mode, chooseInstance, reque
     request = self.orchestrator:capture(mode, generation)
   end
   if not request then return end
-  self:_list(application, request, chooseInstance, function(windows)
+  self.repository:listForBundle(application.bundleID, function(windows)
     if not self.gate:isCurrent(generation) then return end
     if #windows > 0 then
       self:_showOrChoose(windows, request, chooseInstance)

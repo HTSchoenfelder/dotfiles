@@ -4,7 +4,6 @@ let
     name = "yazi-file-picker";
     runtimeInputs = with pkgs; [
       coreutils
-      gnused
       kitty
       yazi
     ];
@@ -45,11 +44,8 @@ let
         yazi_arguments=(--chooser-file="$output" "$path")
       fi
 
-      kitty \
-        --class yazi-overlay \
-        --title "$title" \
-        env "''${yazi_environment[@]}" yazi "''${yazi_arguments[@]}" \
-        2> >(sed '/The uniform: draw_bg_bitfield is not active in the linked GPU program:/d' >&2)
+      "$HOME/.local/bin/kitty-desktop" wait "$title" \
+        env "''${yazi_environment[@]}" ${pkgs.yazi}/bin/yazi "''${yazi_arguments[@]}"
 
       if [[ "$directory" == 1 && ! -s "$output" && -s "$directory_output" ]]; then
         cp -- "$directory_output" "$output"

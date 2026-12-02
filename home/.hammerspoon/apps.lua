@@ -1,19 +1,5 @@
 local applications = {
   {
-    key = "j",
-    name = "Terminal session",
-    bundleID = "net.kovidgoyal.kitty",
-    sessionKind = "terminal",
-    description = "Open terminal session",
-  },
-  {
-    key = "k",
-    name = "Development session",
-    bundleID = "net.kovidgoyal.kitty",
-    sessionKind = "project",
-    description = "Open last development project",
-  },
-  {
     key = "l",
     name = "Google Chrome",
     bundleID = "com.google.Chrome",

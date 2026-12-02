@@ -31,7 +31,7 @@ project directory in a new session. `Alt+Y` or `Open Yazi` in the command
 palette adds a missing Yazi tab, using Neovim's working directory when
 available. `Open Lazygit` in the palette adds a missing Lazygit tab at the
 registered project directory. Dev mode also opens both tools directly. Enter
-in a held pane reruns its command. The shell command `y` opens a Kitty overlay
+in a held pane reruns its command. The shell command `y` opens Yazi in a Kitty tab
 for image previews.
 
 Run `dev` from anywhere in a Git project to open its root. Outside Git, `dev`
@@ -77,16 +77,16 @@ the running sessions.
 
 ## Navigation
 
-On NixOS and macOS, `mainMod + J` opens the last regular Zellij session or
-creates `terminal` when needed. `mainMod + K` opens the last development
-project and starts it from `dev.kdl` if its session stopped. Kitty's Zellij
-window title lets the desktop select a matching attached window and remember
-session switches within that window. If the last project directory is unavailable,
+On NixOS and macOS, `mainMod + J` switches to the last regular Zellij session or
+creates `terminal` when needed. `mainMod + K` switches to the last development
+project and starts it from `dev.kdl` if its session stopped. Both shortcuts
+switch the client in the same Kitty window and focus the window after the
+session changes. If the last project directory is unavailable,
 the shortcut looks for another project with a listed session. Run `dev` in a
 project to create its first development session. The home Stow step installs
 the shared session helper alongside the Zellij configuration.
 
-Closing Kitty detaches the client. The Zellij server keeps its panes running,
+Closing the Kitty window detaches the client. The Zellij server keeps its panes running,
 and the shortcut can reattach in a new Kitty window. The project registry keeps
 paths available after a reboot, when stopped projects disappear from
 `zellij list-sessions`.

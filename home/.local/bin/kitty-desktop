@@ -1,0 +1,165 @@
+#!/usr/bin/env sh
+
+set -eu
+
+session_match='var:dotfiles-zellij=1'
+active_match='state:parent_active and state:active'
+app="/Applications/Nix Apps/kitty.app"
+kitty=kitty
+kitten=kitten
+if [ "$(uname -s)" = Darwin ]; then
+    kitty="$app/Contents/MacOS/kitty"
+    kitten="$app/Contents/MacOS/kitten"
+    runtime=${TMPDIR:-$(getconf DARWIN_USER_TEMP_DIR)}
+else
+    runtime=${XDG_RUNTIME_DIR:?}
+fi
+export PATH="$PATH:/run/current-system/sw/bin"
+
+remote() {
+    "$kitten" @ --to "$socket" "$@"
+}
+
+connect() {
+    for path in "$runtime"/kitty-desktop.sock-*; do
+        [ -S "$path" ] || continue
+        socket="unix:$path"
+        if remote ls >/dev/null 2>&1; then return; fi
+    done
+    return 1
+}
+
+wait_for_kitty() {
+    if connect; then return; fi
+    "$0" start terminal </dev/null >/dev/null 2>&1 &
+    attempts=0
+    until connect; do
+        attempts=$((attempts + 1))
+        [ "$attempts" -lt 100 ] || return 1
+        sleep 0.1
+    done
+}
+
+focus_session() {
+    if ! remote focus-window --match "$session_match" 2>/dev/null; then
+        remote launch --type tab --var dotfiles-zellij=1 \
+            "$HOME/.local/bin/dev" --desktop-session terminal >/dev/null
+    fi
+}
+
+session_title() {
+    remote ls --match "$session_match" | jq -r '.[].tabs[].windows[].title'
+}
+
+select_session_tab() {
+    index=$(remote ls | jq -r '.[].tabs | to_entries[]
+        | select(.value.is_active == false and any(.value.windows[]; .user_vars["dotfiles-zellij"] == "1"))
+        | .key + 1')
+    if [ -n "$index" ]; then
+        remote action --match "$session_match" "goto_tab $index"
+    fi
+}
+
+case "${1:-}" in
+    start)
+        if connect; then exit; fi
+        kind=${2:-terminal}
+        if [ "$kitty" != kitty ]; then
+            exec /usr/bin/open -g -a "$app" --args "$HOME/.local/bin/dev" --desktop-session "$kind"
+        fi
+        # Serialize graphical launches for the lifetime of the Kitty process.
+        exec perl -MFcntl=:flock -e '
+            $^F = 1024;
+            my ($path, @command) = @ARGV;
+            open my $lock, ">>", $path or die "$path: $!";
+            flock($lock, LOCK_EX | LOCK_NB) or exit 0;
+            exec { $command[0] } @command or die "$command[0]: $!";
+        ' "$runtime/kitty-desktop.lock" \
+            "$kitty" "$HOME/.local/bin/dev" --desktop-session "$kind"
+        ;;
+    switch)
+        connect
+        kind=$2
+        case "$kind" in
+            terminal) key=ctrl+shift+f11 ;;
+            project) key=ctrl+shift+f12 ;;
+            *) exit 2 ;;
+        esac
+        title=$(session_title)
+        if [ -z "$title" ]; then
+            remote launch --type tab --var dotfiles-zellij=1 \
+                "$HOME/.local/bin/dev" --desktop-session "$kind" >/dev/null
+            exit
+        fi
+        last="${XDG_STATE_HOME:-$HOME/.local/state}/zellij/desktop-$kind"
+        if [ -s "$last" ] && [ "${title%% | *}" = "$(cat "$last")" ]; then
+            select_session_tab
+            exit
+        fi
+        remote send-key --match "$session_match" "$key"
+        attempts=0
+        while [ "$attempts" -lt 100 ]; do
+            if [ -s "$last" ]; then
+                title=$(session_title)
+                if [ "${title%% | *}" = "$(cat "$last")" ]; then
+                    select_session_tab
+                    exit
+                fi
+            fi
+            attempts=$((attempts + 1))
+            sleep 0.1
+        done
+        exit 1
+        ;;
+    mark)
+        connect
+        title=$(session_title)
+        if [ "${title%% | *}" != "$2" ]; then
+            remote set-window-title --match "$session_match" --temporary -- "$2"
+        fi
+        ;;
+    focus)
+        wait_for_kitty
+        remote focus-window --match "$active_match"
+        ;;
+    session)
+        connect
+        focus_session
+        ;;
+    run|wait|-e)
+        action=$1
+        shift
+        if [ "$action" = -e ]; then
+            title=${1##*/}
+        else
+            title=$1
+            shift
+        fi
+        wait_for_kitty
+        remote focus-window --match "$active_match"
+        if [ "$action" = wait ]; then
+            result=$(remote launch --type tab --tab-title "$title" --title "$title" \
+                --cwd "$PWD" --wait-for-child-to-exit -- "$@")
+            case "$result" in
+                ''|*[!0-9]*) exit 1 ;;
+                *) exit "$result" ;;
+            esac
+        fi
+        remote launch --type tab --tab-title "$title" --title "$title" --cwd "$PWD" -- "$@" >/dev/null
+        ;;
+    project)
+        title=$2
+        directory=$3
+        shift 3
+        wait_for_kitty
+        if remote ls --match "$active_match and title:^$title\$" >/dev/null 2>&1; then
+            focus_session
+        else
+            remote focus-window --match "$active_match"
+            remote launch --type tab --title "$title" --tab-title "${1##*/}" \
+                --var "dotfiles-project=$title" --focus-existing "var:dotfiles-project=$title" \
+                --cwd "$directory" -- "$@" >/dev/null
+        fi
+        ;;
+    *) exit 2 ;;
+esac

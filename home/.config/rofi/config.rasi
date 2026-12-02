@@ -1,7 +1,7 @@
 configuration {
     modes: "drun,run";
     font: "CaskaydiaCove Nerd Font,monospace 18px";
-    terminal: "kitty";
+    terminal: "kitty-desktop";
     show-icons: false;
     drun-display-format: "{name}";
     display-drun: "";

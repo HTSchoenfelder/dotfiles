@@ -191,12 +191,20 @@ and bindings; sourcing `.zshrc` again does not remove them. VS Code's separate
 ## Development workflow
 
 Run `dev` from a project to open its Zellij session, or pass a directory with
-`dev <directory>`. On both desktops, `mainMod + J` opens the last regular
-Zellij session or creates a shell session, and `mainMod + K` reopens the last
-development project. Closing the Kitty window detaches its client and leaves
+`dev <directory>`. On both desktops, `mainMod + J` switches to the last regular
+Zellij session or creates a shell session, and `mainMod + K` switches to the last
+development project. Both shortcuts reuse the same Kitty window and focus it
+once the session is ready, including when another app has focus. They start Kitty
+only when its window is closed. Held `F` and `S` have no effect on `J/K`.
+Closing the Kitty window detaches its client and leaves
 Zellij and the processes in its panes running. After the project session stops,
 the next open starts from `dev.kdl` with the current tools. Extra tabs and pane
 changes last for the lifetime of the project session.
+
+On an existing installation, apply the home Stow step and quit Kitty fully
+once before using the shortcuts. Zellij reattaches to the existing sessions.
+The NixOS rebuild switches the Yazi portal to the shared window.
+
 `Alt+P` searches known projects by name or path, including stopped projects.
 `Alt+,` jumps back to the previous Zellij session, and `Alt+Shift+S` opens the
 native Session Manager.
@@ -234,17 +242,13 @@ checkout and revalidated before deployment.
 
 In a `dev` project session, `Alt+Y` opens the persistent Yazi tab in Zellij.
 For image previews, start Yazi through the `y` shell wrapper. Inside Zellij
-the wrapper opens a dedicated, borderless Kitty overlay because Zellij's
-current Kitty graphics implementation
-corrupts Yazi image previews. The overlay still returns Yazi's final directory
-to the calling shell and filters Kitty's harmless inactive
-`draw_bg_bitfield` shader diagnostic. Other Kitty errors remain visible. `q`
-exits and changes the shell to Yazi's current directory; `Q` exits without
-changing it. Move selected files with `x`, navigate to the destination and press
-`p`. Portal open and save dialogs reuse the same borderless overlay class and
-geometry. In a portal Save File picker, navigate to the destination with `h`,
-`j`, `k` and `l`, then press
-`Enter`. Yazi opens a `Save as:` input initialized with the application's
+the wrapper opens Yazi directly in a Kitty tab so image previews work. The
+wrapper waits for the tab to close and uses Yazi's final directory. `q` changes
+the calling shell to that directory. `Q` exits without changing it. Move
+selected files with `x`, navigate to the destination and press `p`. Portal
+file dialogs also use a temporary Kitty tab. In a portal Save File picker,
+navigate with `h`, `j`, `k` and `l`, then press `Enter`. Yazi opens a
+`Save as:` input initialized with the application's
 suggested filename and returns that path without creating a placeholder file.
 An existing destination requires overwrite confirmation. `Q` cancels. Folder
 selection uses `q` to accept the current directory and `Q` to cancel.
@@ -256,8 +260,8 @@ standard `~` or `F1` help remains the complete shortcut reference.
 ## Neovim
 
 LazyVim is the standard Neovim configuration in `home/.config/nvim/`, started
-with `nvim` or the `lazyvim` alias. It uses Catppuccin Mocha and shows hidden
-entries in the Snacks explorer and Find Files picker by default. The explorer
+with `nvim` or the `lazyvim` alias. It uses Catppuccin Mocha. The Snacks explorer,
+Find Files and Grep include hidden files and directories by default. The explorer
 opens on the left. `l` shows the selected file and keeps focus in the tree.
 `Enter` opens the file for editing. In Normal mode, `Ctrl+P` opens Find Files in the project
 root and `Ctrl+Shift+P` opens the command palette. The previous custom
@@ -309,7 +313,7 @@ and `S + App Key` compose those modifiers with that key; for example,
 
 | Shortcut | Action |
 | --- | --- |
-| `mainMod + J/K` | Open the regular Zellij session / last development project in the focused slot |
+| `mainMod + J/K` | Switch to the regular Zellij session / last development project and focus Kitty |
 | `mainMod + L/;/O` | Fill the focused slot with Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Google Chat → Google Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Google Calendar / Calendar → Gmail; release `mainMod` to accept |
@@ -388,7 +392,7 @@ cycles Gmail then Google Calendar. Shift starts each group from its second entry
 
 | Shortcut | Action |
 | --- | --- |
-| `mainMod + J/K` | Open the regular Zellij session / last development project in the focused slot |
+| `mainMod + J/K` | Switch to the regular Zellij session / last development project and focus Kitty |
 | `mainMod + L/;/O` | Fill the focused slot with Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Chat → Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Calendar / Calendar → Gmail; release `mainMod` to accept |
@@ -457,14 +461,13 @@ current workspace and receive focus. Tiled windows enter the focused slot;
 floating windows keep floating and center after moving. A window already on the
 current workspace only receives focus. Explicit app launches still honor `S`
 focus retention. Modal dialogs and GTK portal dialogs float and center. Portal
-file-open, folder and save requests use Yazi in a dedicated 1280 × 760 Kitty
-overlay. Open requests support single, multiple and directory selection. Save
+file-open, folder and save requests use Yazi in a temporary tab in the shared
+Kitty window. Open requests support single, multiple and directory selection. Save
 requests start in the suggested directory; `Enter` prompts for a filename and
 returns the resulting path without creating a temporary destination. The
-terminal chooser is D-Bus activated and never participates in
-layout slots. Applications that bypass the XDG FileChooser portal retain their
-native dialogs. macOS deliberately retains native Open and Save panels because
-it has no equivalent replaceable portal boundary. GTK portal dialogs keep the
+terminal chooser is D-Bus activated and uses Kitty's existing slot. Applications
+that bypass the XDG FileChooser portal retain their native dialogs. macOS uses
+its native Open and Save panels. GTK portal dialogs keep the
 same maximum size so a GTK fallback such as VS Code's Open File dialog does
 not stretch to the full display height. The terminal chooser service receives
 the generated `/etc/xdg` configuration path explicitly because its Nix package
@@ -525,10 +528,10 @@ instead of Rofi.
 | `B` | Toggle a connected display (Hyprland only) |
 | `/` | Toggle the active display split between 70:30 and 50:50 (Hyprland) |
 | `M` | Toggle the active display split between 70:30 and 50:50 (macOS) |
-| `V` | Toggle a project Neovim overlay |
-| `G` | Toggle a project Lazygit overlay |
-| `J` | Toggle a project Kitty overlay |
-| `W` | Hide all project overlays |
+| `V` | Toggle a project Neovim tab |
+| `G` | Toggle a project Lazygit tab |
+| `J` | Toggle a project terminal tab |
+| `W` | Return to the Zellij tab |
 | `Y` | Show Spotify's current track |
 | `E` | Select and insert an emoji |
 | `R` | Reset the current window layout (macOS only) |
@@ -544,11 +547,10 @@ copies the image to the clipboard and shows a brief notification with a preview.
 macOS uses its native crosshair for `Q` and requires Screen Recording permission
 for Hammerspoon.
 
-Project overlays use the absolute project path from the active VS Code title and
-reuse one Kitty window per project and tool. Toggling an overlay off minimizes
-that window with the same shortcut; opening another overlay minimizes the previous
-one. Dot Mode actions consume the selected key press and run on release, preventing
-a focus-changing overlay action from forwarding either event to a client.
+Project tools use the absolute project path from the active VS Code title and
+reuse one tab per project and tool in the same Kitty window. Toggling the active
+tool returns to Zellij and keeps the tool running. Dot Mode actions consume the
+selected key press and run on release.
 
 The named Terminal and Parking workspaces remain present while empty. Their
 workspace rules are scoped to the configured primary display so Waybar does not

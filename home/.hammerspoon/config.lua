@@ -17,7 +17,6 @@ config.navigation = {
 
 config.paths = {
   repository = os.getenv("HOME") .. "/dotfiles",
-  kittyApp = "/Applications/Nix Apps/kitty.app",
   screenshots = os.getenv("HOME") .. "/screenshots",
 }
 

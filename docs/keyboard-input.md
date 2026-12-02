@@ -78,8 +78,9 @@ missed chord, but they do not make Ctrl shortcuts second-class inputs.
 
 ## Zellij boundary
 
-`MainMod + J` opens the regular Zellij session and `MainMod + K` opens the last
-development project. Zellij owns the processes in those sessions when Kitty
+`MainMod + J` switches to the regular Zellij session and `MainMod + K` switches to
+the last development project. Both reuse and focus one Kitty window. Zellij owns
+the processes in those sessions when Kitty
 detaches. A stopped project opens with the standard project layout.
 
 Nix installs Zellij on both NixOS and macOS. The tracked
