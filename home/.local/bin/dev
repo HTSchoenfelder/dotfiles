@@ -14,6 +14,64 @@ project_directory() {
         printf '%s\n' "$directory"
 }
 
+remember_desktop_session() {
+    last_file="${project_paths%/*}/desktop-$1"
+    record=$(mktemp "${last_file}.XXXXXX")
+    printf '%s\n' "$2" > "$record"
+    mv -f -- "$record" "$last_file"
+}
+
+attach_desktop_session() {
+    kind=$1
+    case "$kind" in terminal|project) ;; *) return 2 ;; esac
+    unset ZELLIJ ZELLIJ_SESSION_NAME ZELLIJ_PANE_ID
+    export START_ZELLIJ=0
+    export PATH="$PATH:/run/current-system/sw/bin"
+    mkdir -p "$project_paths"
+    last_file="${project_paths%/*}/desktop-$kind"
+    last=
+    if [ -f "$last_file" ]; then
+        IFS= read -r last < "$last_file" || last=
+    fi
+    sessions=$(zellij list-sessions --short --reverse 2>/dev/null || true)
+    target=$(
+        printf '%s\n%s\n' "$last" "$sessions" | while IFS= read -r candidate; do
+            case "$candidate" in
+                (''|.*|-*|*/*|*[[:cntrl:]]*) continue ;;
+            esac
+            if [ "$kind" = project ]; then
+                directory=$(project_directory "$candidate") || continue
+                [ -d "$directory" ] || continue
+            else
+                if project_directory "$candidate" >/dev/null; then continue; fi
+                printf '%s\n' "$sessions" | grep -Fxq -e "$candidate" || continue
+            fi
+            printf '%s\n' "$candidate"
+            break
+        done
+    )
+    if [ -z "$target" ]; then
+        if [ "$kind" = project ]; then
+            printf 'No development session found.\n' >&2
+            return 1
+        fi
+        target=terminal
+        suffix=2
+        while project_directory "$target" >/dev/null; do
+            target="terminal-$suffix"
+            suffix=$((suffix + 1))
+        done
+    fi
+    # Attaching to an existing session can leave Kitty's initial title in place.
+    printf '\033]0;%s\007' "$target"
+    if [ "$kind" = project ]; then
+        directory=$(project_directory "$target") || return 1
+        exec "$0" "$directory"
+    fi
+    remember_desktop_session terminal "$target"
+    exec zellij attach --create "$target"
+}
+
 project_label() {
     printf '%s' "$1" | perl -CSD -0777 -pe '
         s/[^\p{L}\p{M}\p{N}_. -]/-/g;
@@ -43,6 +101,7 @@ current_session() {
 
 resolve_project_session() {
     project_root=$1
+    exited=$2
     label=$(project_label "${project_root##*/}")
     label=${label:-root}
     parent=${project_root%/*}
@@ -65,31 +124,20 @@ resolve_project_session() {
         printf '%s\n' "$registered"
         return
     fi
-    active=$(zellij list-sessions --short 2>/dev/null || true)
-    cache=$(zellij setup --check 2>/dev/null | sed -n 's/^\[CACHE DIR\]: //p')
-    saved=$(
-        if [ -n "$cache" ]; then
-            for saved_layout in "$cache"/contract_version_*/session_info/*/session-layout.kdl; do
-                [ -f "$saved_layout" ] && [ -f "${saved_layout%/*}/session-metadata.kdl" ] || continue
-                sed -n 's/^name "\([^"]*\)"$/\1/p' "${saved_layout%/*}/session-metadata.kdl"
-            done
+    sessions=$(zellij list-sessions --short 2>/dev/null || true)
+    legacy_is_active=false
+    if [ -n "$legacy" ]; then
+        if printf '%s\n' "$exited" | grep -Fqx -e "$legacy"; then
+            zellij delete-session "$legacy" >&2
+        elif printf '%s\n' "$sessions" | grep -Fqx -e "$legacy"; then
+            legacy_is_active=true
         fi
-    )
-    if [ -n "$legacy" ] && ! printf '%s\n' "$active" | grep -Fqx -e "$legacy"; then
-        if [ -z "$registered" ] && printf '%s\n' "$saved" | grep -Fqx -e "$legacy"; then
-            # Zellij can rename a saved session once it has been attached.
-            printf '%s\n' "$legacy"
-            return
-        fi
-        legacy_is_active=false
-    else
-        legacy_is_active=true
     fi
     candidate=${registered:-$label}
     qualified="$label · ${parent_label:-root}"
     suffix=1
     while [ "$candidate" != "$registered" ] && { [ -e "$project_paths/$candidate" ] ||
-        printf '%s\n%s\n' "$active" "$saved" | grep -Fqx -e "$candidate"; }; do
+        printf '%s\n' "$sessions" | grep -Fqx -e "$candidate"; }; do
         if [ "$candidate" = "$label" ]; then
             candidate=$qualified
         else
@@ -143,6 +191,7 @@ roles() {
         def named($name; $tool):
             [.[] | select(.title == $name or runs($tool))] |
             sort_by([.is_held, .exited, (.tab_name != "Code"), .id]);
+        . as $panes |
         [.[] | select(.is_plugin and ((.plugin_url // "") | endswith("/zjstatus.wasm")))] as $bars |
         ($bars | map(select(.title == "Project bar") | .tab_id)) as $headers |
         map(select(.is_plugin == false)) |
@@ -150,8 +199,12 @@ roles() {
         (named("Codex"; "codex") |
             sort_by([.is_held, .exited, (.tab_id != $editor.tab_id), .id]) | first) as $agent |
         def tool_tab($name; $command):
-            named($name; $command) | map(select(.tab_name == $name)) | first |
-            if . == null then null else .tab_id as $tab | . + {has_header: any($headers[]; . == $tab)} end;
+            named($name; $command) |
+            sort_by([.is_held, .exited, (.tab_name != $name), .id]) | first |
+            if . == null then null else .tab_id as $tab | . + {
+                dedicated: (any($headers[]; . == $tab) and
+                    ([$panes[] | select(.tab_id == $tab and .is_selectable)] | length) == 1)
+            } end;
         {
             header_tabs: $headers,
             editor_spacer_tabs: ($bars | map(select(.title == "Editor spacer") | .tab_id)),
@@ -201,52 +254,76 @@ open_tool_tab() {
         tool_tab_id=$(printf '%s\n' "$target" | jq -r '.tab_id')
         tool_title=$(printf '%s\n' "$target" | jq -r '.title')
         label_pane "$tool_id" "$tool" "$tool_title"
-        if [ "${4:-}" = repair ] && [ "$(printf '%s\n' "$target" | jq -r '.has_header')" = false ]; then
+        if [ "${4:-}" = repair ] && [ "$(printf '%s\n' "$target" |
+            jq -r --arg tool "$tool" '.dedicated and (.is_floating | not) and (.tab_name == $tool)')" = false ]; then
             stage_tab "$tool" "$3"
             zellij action stack-panes -- "terminal_$staged_pane" "terminal_$tool_id"
             zellij action close-pane --pane-id "terminal_$staged_pane"
-            if zellij action list-tabs --json | jq -e --argjson tab "$tool_tab_id" 'any(.[]; .tab_id == $tab)' >/dev/null; then
-                zellij action rename-tab-by-id "$tool_tab_id" "Recovery $tool_tab_id"
-            fi
             tool_tab_id=$staged_tab
+        fi
+        if [ "${4:-}" = repair ]; then
+            recover_duplicate_tabs "$tool" "$tool_tab_id"
         fi
         zellij action go-to-tab-by-id "$tool_tab_id"
         focus_pane "$tool_id"
         ready_pane "$tool_id" "$(printf '%s\n' "$target" | jq -r '.is_held and (.exited | not)')"
         return
     fi
-    tool_tab_id=$(zellij action list-tabs --json |
-        jq -r --arg tool "$tool" 'first(.[] | select(.name == $tool) | .tab_id)')
-    if [ -n "$tool_tab_id" ]; then
-        zellij action rename-tab-by-id "$tool_tab_id" "Recovery $tool_tab_id"
-    fi
     tool_layout=$(sed -e "/^    tab name=\"$tool\" /b" -e '/^    tab name=/d' "$layout")
-    zellij action new-tab --name "$tool" --cwd "$3" --layout-string "$tool_layout" >/dev/null
+    tool_tab_id=$(zellij action new-tab --name "$tool" --cwd "$3" --layout-string "$tool_layout")
+    recover_duplicate_tabs "$tool" "$tool_tab_id"
+}
+
+recover_duplicate_tabs() {
+    duplicates=$(zellij action list-tabs --json | jq -r --arg name "$1" --argjson keep "$2" '
+        .[] | select(.name == $name and .tab_id != $keep) | .tab_id')
+    for duplicate in $duplicates; do
+        zellij action rename-tab-by-id "$duplicate" "Recovery $duplicate"
+    done
+}
+
+open_project_tool() {
+    tool_cwd=$(project_directory "${ZELLIJ_SESSION_NAME:-}") || return 0
+    tool_roles=$(roles)
+    if [ "$1" = Yazi ]; then
+        editor_cwd=$(printf '%s\n' "$tool_roles" | jq -r '.Neovim.pane_cwd // empty')
+        tool_cwd=${editor_cwd:-$tool_cwd}
+    fi
+    open_tool_tab "$1" "$tool_roles" "$tool_cwd"
+}
+
+restore_code_in_place() {
+    printf '%s\n' "$1" | jq -e --argjson tab "$2" '
+        . as $roles |
+        (.header_tabs | index($tab) != null) and (.editor_spacer_tabs | index($tab) != null) and
+        all($roles.Neovim, $roles.Codex, $roles.Terminal;
+            .tab_id == $tab and .is_floating == false)
+    ' >/dev/null || return 1
+    zellij action apply-tiled-swap-layout --tab-id "$2" 'Project Code' >/dev/null 2>&1 || return 1
+    # Zellij matches swap slots by command and logical position. Restored panes
+    # can keep a different invocation, so check which IDs actually landed there.
+    code_roles=$(roles) || return 1
+    printf '%s\n' "$code_roles" | jq -e '
+        .Neovim.pane_x == 0 and
+        .Codex.pane_x == .Neovim.pane_columns and
+        .Codex.pane_x == .Terminal.pane_x and .Codex.pane_y == .Terminal.pane_y
+    ' >/dev/null
 }
 
 reset_layout() {
     existing=$(roles)
-    project_cwd=$(printf '%s\n' "$existing" | jq -r '.Neovim.pane_cwd // .Codex.pane_cwd // .Terminal.pane_cwd // empty')
-    project_cwd=${project_cwd:-$PWD}
+    project_cwd=$(project_directory "$ZELLIJ_SESSION_NAME")
     code_tab=$(printf '%s\n' "$existing" | jq -r '.Neovim.tab_id // .Codex.tab_id // .Terminal.tab_id // empty')
-    previous_tab=
-    if [ -z "$code_tab" ] ||
-        ! printf '%s\n' "$existing" | jq -e --argjson tab "$code_tab" \
-            '(.header_tabs | index($tab) != null) and (.editor_spacer_tabs | index($tab) != null)' >/dev/null ||
-        ! zellij action apply-tiled-swap-layout --tab-id "$code_tab" 'Project Code' >/dev/null 2>&1; then
-        previous_tab=$code_tab
+    setup_id=
+    if [ -z "$code_tab" ] || ! restore_code_in_place "$existing" "$code_tab"; then
         # Give each column an anchor so the running tools keep their positions by ID.
         stage_tab Code "$project_cwd"
         code_tab=$staged_tab
         setup_id=$staged_pane
         editor_setup_id=$(zellij action list-panes --tab --json | jq -er --argjson tab "$code_tab" \
             'first(.[] | select(.tab_id == $tab and .title == "Editor setup") | .id)')
-    else
-        setup_id=
     fi
 
-    move_ids=
-    anchor=$setup_id
     for role in Neovim Codex Terminal; do
         pane=$(printf '%s\n' "$existing" | jq -c --arg role "$role" '.[$role]')
         id=$(printf '%s\n' "$pane" | jq -r '.id // empty')
@@ -259,58 +336,39 @@ reset_layout() {
             id=${id#terminal_}
         else
             label_pane "$id" "$role" "$(printf '%s\n' "$pane" | jq -r '.title')"
-            if [ "$(printf '%s\n' "$pane" | jq -r '.is_floating')" = true ]; then
-                zellij action toggle-pane-embed-or-floating --pane-id "terminal_$id"
-            fi
             ready_pane "$id" "$(printf '%s\n' "$pane" | jq -r '.is_held and (.exited | not)')"
-        fi
-        if [ -n "$setup_id" ] && [ "$role" = Neovim ]; then
-            zellij action stack-panes -- "terminal_$editor_setup_id" "terminal_$id"
-            zellij action close-pane --pane-id "terminal_$editor_setup_id"
-        elif [ -n "$setup_id" ] || { [ "$pane" != null ] &&
-                [ "$(printf '%s\n' "$pane" | jq -r '.tab_id')" != "$code_tab" ]; }; then
-            move_ids="$move_ids terminal_$id"
-        fi
-        if [ -z "$anchor" ] && [ "$(printf '%s\n' "$pane" | jq -r '.tab_id // empty')" = "$code_tab" ]; then
-            anchor=$id
         fi
         case "$role" in
             Neovim) editor_id=$id ;;
             Codex) agent_id=$id ;;
+            Terminal) terminal_id=$id ;;
         esac
     done
-    if [ -n "$move_ids" ]; then
-        # These words contain only pane IDs returned by Zellij.
-        set -- $move_ids
-        zellij action stack-panes -- "terminal_$anchor" "$@"
-    fi
     if [ -n "$setup_id" ]; then
+        zellij action stack-panes -- "terminal_$editor_setup_id" "terminal_$editor_id"
+        zellij action close-pane --pane-id "terminal_$editor_setup_id"
+        zellij action stack-panes -- "terminal_$setup_id" "terminal_$agent_id" "terminal_$terminal_id"
         zellij action close-pane --pane-id "terminal_$setup_id"
+        zellij action apply-tiled-swap-layout --tab-id "$code_tab" 'Project Code' >/dev/null
     fi
-    if [ -n "$previous_tab" ] && zellij action list-tabs --json | jq -e --argjson tab "$previous_tab" \
-        'any(.[]; .tab_id == $tab and .name == "Code")' >/dev/null; then
-        zellij action rename-tab-by-id "$previous_tab" 'Code (previous)'
-    fi
-    for tool_tab in Yazi Lazygit; do
-        if ! printf '%s\n' "$existing" | jq -e --arg tool "$tool_tab" '.[$tool].has_header == true' >/dev/null; then
-            tool_cwd=$project_cwd
-            if [ "$tool_tab" = Lazygit ]; then
-                tool_cwd=$(project_directory "$ZELLIJ_SESSION_NAME")
-            fi
-            open_tool_tab "$tool_tab" "$existing" "$tool_cwd" repair
-        fi
-    done
-    if [ -n "$setup_id" ]; then
-        old_code_position=$(printf '%s\n' "$existing" |
-            jq -r '.Neovim.tab_position // .Codex.tab_position // .Terminal.tab_position // 0')
-        code_position=$(zellij action list-tabs --json | jq -er --argjson tab "$code_tab" \
-            'first(.[] | select(.tab_id == $tab) | .position)')
-        while [ "$code_position" -gt "$old_code_position" ]; do
-            zellij action move-tab --tab-id "$code_tab" left
-            code_position=$((code_position - 1))
+    recover_duplicate_tabs Code "$code_tab"
+    zellij action rename-tab-by-id "$code_tab" Code
+    open_tool_tab Yazi "$existing" "$project_cwd" repair
+    open_tool_tab Lazygit "$existing" "$project_cwd" repair
+
+    # Put the three project tabs first, preserving the relative order of other tabs.
+    tabs=$(zellij action list-tabs --json)
+    position=0
+    for name in Code Yazi Lazygit; do
+        tab_id=$(printf '%s\n' "$tabs" | jq -er --arg name "$name" 'first(.[] | select(.name == $name) | .tab_id)')
+        current_position=$(zellij action list-tabs --json | jq -er --argjson tab "$tab_id" '
+            first(.[] | select(.tab_id == $tab) | .position)')
+        while [ "$current_position" -gt "$position" ]; do
+            zellij action move-tab --tab-id "$tab_id" left
+            current_position=$((current_position - 1))
         done
-    fi
-    zellij action apply-tiled-swap-layout --tab-id "$code_tab" 'Project Code' >/dev/null
+        position=$((position + 1))
+    done
     zellij action show-bars
     zellij action go-to-tab-by-id "$code_tab"
     focus_pane "$agent_id"
@@ -318,13 +376,21 @@ reset_layout() {
 }
 
 pick_project() {
-    sessions=$(zellij list-sessions --short)
+    sessions=$(
+        {
+            zellij list-sessions --short 2>/dev/null || :
+            for record in "$project_paths"/*; do
+                [ -f "$record" ] && printf '%s\n' "${record##*/}"
+            done
+        } | awk 'NF && !seen[$0]++'
+    )
     if ! selected=$(
         printf '%s\n' "$sessions" | while IFS= read -r session; do
             directory=$(project_directory "$session") || continue
+            [ -d "$directory" ] || continue
             label=$session
             case "$session" in
-                dev-*-????????????)
+                (dev-*-????????????)
                     if [ "$session" = "$(legacy_project_name "$directory")" ]; then
                         label=${session#dev-}
                         label=${label%-*}
@@ -351,7 +417,8 @@ pick_project() {
         if [ -n "${1:-}" ]; then
             run_layout_action detach --run-command switch-project "$1" "$project" </dev/null >/dev/null 2>&1
         else
-            zellij action switch-session "$project"
+            directory=$(project_directory "$project") || return 1
+            exec "$0" "$directory"
         fi
     else
         dismiss_palette "${1:-}"
@@ -361,24 +428,24 @@ pick_project() {
 command_catalog() {
     if project_directory "${ZELLIJ_SESSION_NAME:-}" >/dev/null; then
         cat <<'COMMANDS'
-tool Neovim|Focus Neovim|Dev · Alt+E
-tool Codex|Focus Codex|Dev · Alt+X
-tool Terminal|Focus Terminal|Dev · Alt+T
-tool Yazi|Open Yazi|Dev · Alt+Y
-tool Lazygit|Open Lazygit|Dev · —
-reset|Reset layout|Dev · —
+tool Neovim|Focus Neovim|Dev · Alt+E / Ctrl+. → E
+tool Codex|Focus Codex|Dev · Alt+X / Ctrl+. → X
+tool Terminal|Focus Terminal|Dev · Alt+T / Ctrl+. → T
+tool Yazi|Open Yazi|Dev · Alt+Y / Ctrl+. → Y
+tool Lazygit|Open Lazygit|Dev · Ctrl+. → G
+reset|Reset layout|Dev · Ctrl+. → R
 COMMANDS
     fi
     cat <<'COMMANDS'
-zoom|Toggle pane zoom|Zellij · Ctrl+G, p, f
-pick|Switch project|Dev · Alt+P
+zoom|Toggle pane zoom|Dev · Ctrl+. → F  /  Zellij · Ctrl+G, p, f
+pick|Switch project|Dev · Alt+P / Ctrl+. → P
 open-project|Open project here|Dev · dev
-native toggle-session|Previous session|Dev · Alt+,  /  Zellij · Ctrl+G, o, Tab
+native toggle-session|Previous session|Dev · Alt+, / Ctrl+. → ,  /  Zellij · Ctrl+G, o, Tab
 plugin session-manager|Session Manager|Dev · Alt+Shift+S  /  Zellij · Ctrl+G, o, w
-native move-focus-or-tab left|Focus left|Zellij · Alt+H / Alt+Left
-native move-focus down|Focus down|Zellij · Alt+J / Alt+Down
-native move-focus up|Focus up|Zellij · Alt+K / Alt+Up
-native move-focus-or-tab right|Focus right|Zellij · Alt+L / Alt+Right
+native move-focus-or-tab left|Focus left|Dev · Ctrl+. → H  /  Zellij · Alt+H / Alt+Left
+native move-focus down|Focus down|Dev · Ctrl+. → J  /  Zellij · Alt+J / Alt+Down
+native move-focus up|Focus up|Dev · Ctrl+. → K  /  Zellij · Alt+K / Alt+Up
+native move-focus-or-tab right|Focus right|Dev · Ctrl+. → L  /  Zellij · Alt+L / Alt+Right
 native focus-last-pane|Focus last pane|Zellij · Ctrl+G, p, ;
 native new-pane|New pane|Zellij · Alt+N
 native new-tab|New tab|Zellij · Ctrl+G, t, n
@@ -413,13 +480,16 @@ COMMAND
     case "$kind" in
         tool)
             case "$action" in
-                Yazi|Lazygit) exec "$0" --open-tool "$action" ;;
+                Yazi|Lazygit) open_project_tool "$action" ;;
                 *) exec "$0" --focus "$action" ;;
             esac
             ;;
         open-project) exec "$0" ;;
-        switch-project) exec zellij action switch-session "$3" ;;
-        reset) exec "$0" --reset-layout ;;
+        switch-project)
+            directory=$(project_directory "$3") || return 1
+            exec "$0" "$directory"
+            ;;
+        reset) project_directory "${ZELLIJ_SESSION_NAME:-}" >/dev/null && reset_layout ;;
         zoom)
             if [ -n "${3:-}" ]; then
                 exec zellij action toggle-fullscreen --pane-id "terminal_$3"
@@ -435,13 +505,24 @@ COMMAND
     esac
 }
 
+if [ "${1:-}" = --desktop-session ]; then
+    attach_desktop_session "$2"
+fi
+
 if [ -n "${ZELLIJ_SESSION_NAME:-}" ]; then
     ZELLIJ_SESSION_NAME=$(current_session)
 fi
 
 case "${1:-}" in
     --resolve-project)
-        resolve_project_session "$2"
+        exited=$(zellij list-sessions --no-formatting 2>/dev/null |
+            sed -n 's/ \[Created [^]]*\] (EXITED - attach to resurrect)$//p')
+        session=$(resolve_project_session "$2" "$exited")
+        # A saved project layout would take precedence over dev.kdl on startup.
+        if printf '%s\n' "$exited" | grep -Fqx -e "$session"; then
+            zellij delete-session "$session" >&2
+        fi
+        printf '%s\n' "$session"
         exit 0
         ;;
     --pick)
@@ -461,30 +542,23 @@ case "${1:-}" in
         ;;
     --yazi)
         if project_directory "${ZELLIJ_SESSION_NAME:-}" >/dev/null; then
-            run_layout_action foreground --open-tool Yazi
+            exec "$0" --open-tool Yazi
         else
             exec zellij action send-keys 'Alt y'
         fi
-        exit 0
         ;;
     --open-tool)
-        tool_cwd=$(project_directory "${ZELLIJ_SESSION_NAME:-}") || exit 0
-        existing=$(roles)
         case "$2" in
-            Yazi)
-                editor_cwd=$(printf '%s\n' "$existing" | jq -r '.Neovim.pane_cwd // empty')
-                tool_cwd=${editor_cwd:-$tool_cwd}
-                ;;
-            Lazygit) ;;
+            Yazi|Lazygit) ;;
             *) exit 2 ;;
         esac
-        open_tool_tab "$2" "$existing" "$tool_cwd"
+        project_directory "${ZELLIJ_SESSION_NAME:-}" >/dev/null || exit 0
+        run_layout_action foreground --run-command "tool $2"
         exit 0
         ;;
     --reset-layout)
-        if project_directory "${ZELLIJ_SESSION_NAME:-}" >/dev/null; then
-            reset_layout
-        fi
+        project_directory "${ZELLIJ_SESSION_NAME:-}" >/dev/null || exit 0
+        run_layout_action foreground --run-command reset
         exit 0
         ;;
     --commands)
@@ -541,6 +615,7 @@ session=$(perl -MFcntl=:flock -e '
     my $status = system { $command[0] } @command;
     exit($status == 0 ? 0 : 1);
 ' "$project_paths/.names.lock" "$0" --resolve-project "$directory")
+remember_desktop_session project "$session"
 
 if [ -n "${ZELLIJ_SESSION_NAME:-}" ]; then
     ZELLIJ_SESSION_NAME=$(current_session)

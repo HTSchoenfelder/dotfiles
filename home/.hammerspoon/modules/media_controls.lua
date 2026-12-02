@@ -8,6 +8,11 @@ local actions = {
     mediaKey = "PLAY",
   },
   {
+    id = "spotify",
+    text = "Spotify",
+    open = true,
+  },
+  {
     id = "next",
     text = "Next",
     mediaKey = "NEXT",
@@ -18,9 +23,9 @@ local actions = {
     mediaKey = "PREVIOUS",
   },
   {
-    id = "spotify",
-    text = "Spotify",
-    open = true,
+    id = "now_playing",
+    text = "Now Playing",
+    notify = true,
   },
 }
 
@@ -34,13 +39,34 @@ function MediaControls.new(options)
   return setmetatable({
     commaSelection = assert(options.commaSelection, "Comma Selection is required"),
     openSpotify = assert(options.openSpotify, "Spotify opener is required"),
+    spotifyBundleID = assert(options.spotifyBundleID, "Spotify bundle ID is required"),
     sendMediaKey = options.sendMediaKey or sendMediaKey,
   }, MediaControls)
+end
+
+function MediaControls:showNowPlaying()
+  local app = hs.application.get(self.spotifyBundleID)
+  if not app then return end
+  local element = hs.axuielement.applicationElement(app)
+  if not element then return end
+
+  local title, artist
+  element:elementSearch(function()
+    if not title then return end
+    hs.notify.new({title = title, informativeText = artist, withdrawAfter = 2}):send()
+  end, function(candidate)
+    if candidate.AXRole ~= "AXWebArea" then return false end
+    local url = candidate.AXURL
+    if not url or not url.url or not url.url:match("^https://open%.spotify%.com/") then return false end
+    title, artist = (candidate.AXTitle or ""):match("^(.+) • (.+)$")
+    return title ~= nil
+  end, {count = 1, depth = 12})
 end
 
 function MediaControls:execute(action)
   if not action then return end
   if action.open then self.openSpotify(); return end
+  if action.notify then self:showNowPlaying(); return end
   if action.mediaKey then self.sendMediaKey(action.mediaKey) end
 end
 

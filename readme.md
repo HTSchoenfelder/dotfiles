@@ -191,7 +191,13 @@ and bindings; sourcing `.zshrc` again does not remove them. VS Code's separate
 ## Development workflow
 
 Run `dev` from a project to open its Zellij session, or pass a directory with
-`dev <directory>`. `Alt+P` searches project sessions by name or known path.
+`dev <directory>`. On both desktops, `mainMod + J` opens the last regular
+Zellij session or creates a shell session, and `mainMod + K` reopens the last
+development project. Closing the Kitty window detaches its client and leaves
+Zellij and the processes in its panes running. After the project session stops,
+the next open starts from `dev.kdl` with the current tools. Extra tabs and pane
+changes last for the lifetime of the project session.
+`Alt+P` searches known projects by name or path, including stopped projects.
 `Alt+,` jumps back to the previous Zellij session, and `Alt+Shift+S` opens the
 native Session Manager.
 `Alt+E`, `Alt+X` and `Alt+T` focus Neovim, Codex and Terminal respectively.
@@ -201,11 +207,15 @@ Kitty uses 14-point Agave Nerd Font. The Neovim Explorer opens at 35 columns.
 `Alt+Y` opens the project's dedicated Yazi tab. Lazygit has its own tab and can
 be opened from the command palette. `Alt+H/J/K/L` retain directional navigation.
 `Alt+Shift+P` opens the palette, with shortcut origins labeled `Dev` or `Zellij`.
+`Ctrl+.` opens Dev mode. Press `E/X/T` to focus Neovim, Codex or Terminal,
+`Y/G` to open Yazi or Lazygit, or `R` to reset the layout. Each action returns
+to Locked.
 `Toggle pane zoom` expands the current pane and restores the split on the next
-use. `Reset layout` rearranges existing panes in the `Code` tab and restores
-missing panes in saved sessions. The top bar shows the short project session
-name beside a Nerd Font folder icon and the rounded tabs. Zellij's Scroll
-and Search modes are shown when active.
+use. `Reset layout` moves the existing panes back to their original columns
+and stack in Code or their dedicated Yazi and Lazygit tabs. It restores the
+project tab order and starts missing tools. The top bar shows the short project
+session name and rounded tabs. A single label on the right shows the current
+mode in gray, with muted green for Dev.
 Pane frames show tool names. See
 [Development workflow](devworkflow.md) for the layout and trial notes, and the
 [Zellij and Neovim keybinding inventory](docs/dev-keybindings.md) for Ctrl and
@@ -295,11 +305,12 @@ retaining focus. Held `F` opens the instance chooser, including for one instance
 An **App Key** is a configured key that identifies either one application or a
 small application group while `mainMod` is held. References such as `F + App Key`
 and `S + App Key` compose those modifiers with that key; for example,
-`mainMod + F + S + K` chooses a VS Code instance for the other slot.
+`mainMod + F + S + C` chooses a VS Code instance for the other slot.
 
 | Shortcut | Action |
 | --- | --- |
-| `mainMod + J/K/L/;/O` | Fill the focused slot with Kitty / VS Code / Chrome / Obsidian / KeePassXC |
+| `mainMod + J/K` | Open the regular Zellij session / last development project in the focused slot |
+| `mainMod + C/L/;/O` | Fill the focused slot with VS Code / Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Google Chat → Google Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Google Calendar / Calendar → Gmail; release `mainMod` to accept |
 | `mainMod + F + app key` | Choose an application instance for the focused slot |
@@ -310,7 +321,7 @@ and `S + App Key` compose those modifiers with that key; for example,
 | `mainMod + ,` / `mainMod + Shift + ,` | Choose focused-slot content by MRU forward/backward; release `mainMod` to accept |
 | `mainMod + F + ,` / `mainMod + F + Shift + ,` | Choose focused-app instances forward/backward |
 | `mainMod + S + ,` / `mainMod + F + S + ,` | Choose all / focused-app windows for the other slot |
-| `mainMod + Y` / `mainMod + Shift + Y` | Cycle through Play/Pause, Next, Previous and Spotify forward/backward; release `mainMod` to accept |
+| `mainMod + Y` / `mainMod + Shift + Y` | Cycle through Play/Pause, Spotify, Next, Previous and Now Playing forward/backward. Release `mainMod` to accept. |
 | `mainMod + M` | Focus the other occupied slot |
 | `mainMod + N` | Swap slot contents while retaining the focused side |
 | `mainMod + H` | Focus the other display's slot; show its active frame even when empty |
@@ -367,8 +378,9 @@ MRU windows.
 The native master layout owns geometry; navigation changes slot contents.
 VLC windows remain fully opaque despite the global window opacity settings.
 The left slot is the master. The right slot is the only stack window. Direct App
-Keys are `J` = Kitty / Zellij, `K` = VS Code, `L` = Chrome, `;` = Obsidian and
-`O` = KeePassXC. Group App Keys use the same modifier-release selection lifecycle
+Keys are `J` for the regular terminal session, `K` for the last development
+project, `C` for VS Code, `L` for Chrome, `;` for Obsidian and `O` for KeePassXC.
+Group App Keys use the same modifier-release selection lifecycle
 as Comma Selection and `Y`: `I` cycles Google Chat then Google Meet, while `U`
 cycles Gmail then Google Calendar. Shift starts each group from its second entry.
 
@@ -376,7 +388,8 @@ cycles Gmail then Google Calendar. Shift starts each group from its second entry
 
 | Shortcut | Action |
 | --- | --- |
-| `mainMod + J/K/L/;/O` | Fill the focused slot with Kitty / VS Code / Chrome / Obsidian / KeePassXC; start the app if needed |
+| `mainMod + J/K` | Open the regular Zellij session / last development project in the focused slot |
+| `mainMod + C/L/;/O` | Fill the focused slot with VS Code / Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Chat → Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Calendar / Calendar → Gmail; release `mainMod` to accept |
 | `mainMod + F + app key` | Choose an instance for the focused slot |
@@ -476,9 +489,10 @@ one-slot layout using that ratio. With a temporarily vacant slot, focus can only
 visit occupied slots because native master tiling has no independently focusable
 empty slot.
 
-For example, Code left and Chrome right remain a two-slot layout when `J` replaces
-Code with Kitty. `S + K` then replaces Chrome with Code while focus stays on
-Kitty. `N` swaps Kitty and Code while focus stays on the same screen side.
+For example, VS Code left and Chrome right remain a two-slot layout when `J`
+replaces VS Code with the terminal session. `S + C` then replaces Chrome with
+VS Code while focus stays on the terminal session. `N` swaps the two windows
+while focus stays on the same screen side.
 
 Workspace selection remains `mainMod + B` / `Shift + B`; media selection remains
 `mainMod + Y` / `Shift + Y`. `mainMod + Shift + P` opens all shortcuts and
@@ -505,9 +519,9 @@ instead of Rofi.
 
 | Key | Action |
 | --- | --- |
-| `Q` | Capture a region |
-| `A` | Capture the focused window |
-| `Z` | Capture the focused monitor |
+| `Q` | Drag to capture a region. Press `Escape` to cancel. |
+| `A` | Capture the visible area within the active window's bounds |
+| `Z` | Capture the entire active display |
 | `B` | Toggle a connected display (Hyprland only) |
 | `/` | Toggle the active display split between 70:30 and 50:50 (Hyprland) |
 | `M` | Toggle the active display split between 70:30 and 50:50 (macOS) |
@@ -515,7 +529,7 @@ instead of Rofi.
 | `G` | Toggle a project Lazygit overlay |
 | `J` | Toggle a project Kitty overlay |
 | `W` | Hide all project overlays |
-| `Y` | Show Spotify's current track (Hyprland only) |
+| `Y` | Show Spotify's current track |
 | `E` | Select and insert an emoji |
 | `R` | Reset the current window layout (macOS only) |
 | `T` | Select and insert a snippet |
@@ -524,7 +538,11 @@ instead of Rofi.
 On macOS, project identity is taken from path-based VS Code titles such as
 `~/dotfiles | Code`; non-path titles are deliberately rejected.
 
-Dot Mode screenshots from both macOS and Hyprland are stored in `~/screenshots`.
+On both platforms, the capture starts when you release `Q`, `A` or `Z` and the
+Dot Mode notice closes. Each capture saves a timestamped PNG in `~/screenshots`,
+copies the image to the clipboard and shows a brief notification with a preview.
+macOS uses its native crosshair for `Q` and requires Screen Recording permission
+for Hammerspoon.
 
 Project overlays use the absolute project path from the active VS Code title and
 reuse one Kitty window per project and tool. Toggling an overlay off minimizes
@@ -598,13 +616,12 @@ receive editing and navigation translation. Its status is documented in
 [macOS keyboard parity](docs/macos-keyboard-parity.md).
 
 Media, volume, microphone and brightness hardware keys use their native actions.
-On Hyprland, the `Y` selection contains Play/Pause, Spotify, Next, Previous and
-Now Playing. Spotify no longer needs a direct App Key. Selecting Now Playing
-briefly shows Spotify's title, artist and cover in a desktop notification when
-Spotify supplies them through MPRIS; Dot Mode `Y` shows the same notification
-directly. On macOS, this chooser retains Play/Pause, Next, Previous and Spotify:
-player actions send native media keys to the active player, including Spotify's
-Chrome PWA, and Spotify opens that installed PWA.
+The `Y` selection contains Play/Pause, Spotify, Next, Previous and Now Playing
+on both platforms. Now Playing and Dot Mode `Y` briefly show Spotify's title
+and artist. Hyprland also displays the cover when Spotify supplies it through
+MPRIS. macOS reads the title and artist from the installed Spotify Chrome PWA
+through Accessibility. The Spotify row opens that PWA and the player actions
+send native media keys to the active macOS player.
 The `I` and `U` Google PWA groups use locally installed Chrome app bundle IDs
 and follow the same modifier-release selection flow as Hyprland.
 KeePassXC maps its Linux `Ctrl` actions to native macOS shortcuts through

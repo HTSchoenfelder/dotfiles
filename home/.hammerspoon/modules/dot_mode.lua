@@ -4,36 +4,48 @@ local textData = require("modules.text_data")
 local DotMode = {}
 DotMode.__index = DotMode
 
-local function screenshotPath(directory)
-  local timestamp = os.date("%Y-%m-%d at %H.%M.%S")
-  hs.fs.mkdir(directory)
-  return directory .. "/Screen Shot " .. timestamp .. ".png"
-end
-
 function DotMode.new(options)
   options.tasks = {}
-  options.taskSerial = 0
   return setmetatable(options, DotMode)
 end
 
-function DotMode:_run(path, arguments)
-  self.taskSerial = self.taskSerial + 1
-  local serial = self.taskSerial
-  local task
-  task = hs.task.new(path, function(exitCode, _, stderr)
-    self.tasks[serial] = nil
-    if exitCode ~= 0 and stderr ~= "" then
-      hs.notify.new({title = "Dot mode", informativeText = stderr}):send()
+function DotMode:_capture(...)
+  local directory = self.screenshotDirectory
+  if not hs.fs.attributes(directory) then hs.fs.mkdir(directory) end
+  local stem = directory .. os.date("/%Y-%m-%d-%H%M%S")
+  local path = stem .. "_screenshot.png"
+  local suffix = 2
+  while self.tasks[path] or hs.fs.attributes(path) do
+    path = stem .. "-" .. suffix .. "_screenshot.png"
+    suffix = suffix + 1
+  end
+
+  local arguments = {"-x", "-t", "png", ...}
+  arguments[#arguments + 1] = path
+  local task = hs.task.new("/usr/sbin/screencapture", function(exitCode, _, stderr)
+    self.tasks[path] = nil
+    if exitCode ~= 0 then
+      if stderr ~= "" then
+        hs.notify.new({title = "Screenshot failed", informativeText = stderr}):send()
+      end
+      return
     end
+    if not hs.fs.attributes(path) then return end -- The region selection was cancelled.
+
+    local image = hs.image.imageFromPath(path)
+    local copied = image and hs.pasteboard.writeObjects(image)
+    hs.notify.new({
+      title = "Screenshot saved",
+      informativeText = copied and (path .. "\nCopied to the clipboard.") or path,
+      contentImage = image,
+    }):send()
   end, arguments)
-  self.tasks[serial] = task
-  task:start()
+  self.tasks[path] = task
+  if not task:start() then self.tasks[path] = nil end
 end
 
 function DotMode:_notice()
-  local screen = hs.window.focusedWindow() and hs.window.focusedWindow():screen()
-    or hs.screen.mainScreen()
-  local frame = screen:frame()
+  local frame = self.activeScreen():frame()
   local width, height = 120, 32
   self.notice = hs.canvas.new({
     x = frame.x + frame.w - width - 16,
@@ -80,31 +92,26 @@ function DotMode:_action(callback)
 end
 
 function DotMode:_captureRegion()
-  self:_run("/usr/sbin/screencapture", {"-i", "-s", screenshotPath(self.screenshotDirectory)})
+  self:_capture("-i", "-s")
+end
+
+function DotMode:_captureRectangle(frame)
+  local rectangle = string.format("%.0f,%.0f,%.0f,%.0f", frame.x, frame.y, frame.w, frame.h)
+  self:_capture("-R", rectangle)
 end
 
 function DotMode:_captureWindow()
   local window = hs.window.focusedWindow()
-  if window and window:id() then
-    self:_run("/usr/sbin/screencapture", {
-      "-l", tostring(window:id()), screenshotPath(self.screenshotDirectory),
-    })
-  end
+  if window and window:screen() == self.activeScreen() then self:_captureRectangle(window:frame()) end
 end
 
 function DotMode:_captureScreen()
-  local window = hs.window.focusedWindow()
-  local screen = window and window:screen() or hs.screen.mainScreen()
-  local frame = screen:fullFrame()
-  local rectangle = string.format("%d,%d,%d,%d", frame.x, frame.y, frame.w, frame.h)
-  self:_run("/usr/sbin/screencapture", {
-    "-R", rectangle, screenshotPath(self.screenshotDirectory),
-  })
+  self:_captureRectangle(self.activeScreen():fullFrame())
 end
 
 function DotMode:_bind(modifiers, key, callback, description)
   local action = self:_action(callback)
-  self.modal:bind(modifiers, key, action)
+  self.modal:bind(modifiers, key, nil, action)
   local prefix = "MainMod + . → "
   local label = (#modifiers > 0 and "Shift + " or "") .. key:upper()
   catalog.add("Dot mode", prefix .. label, description, action)
@@ -117,13 +124,14 @@ function DotMode:start()
     function() self:enter() end)
 
   self:_bind({}, "q", function() self:_captureRegion() end, "Capture region")
-  self:_bind({}, "a", function() self:_captureWindow() end, "Capture focused window")
-  self:_bind({}, "z", function() self:_captureScreen() end, "Capture focused monitor")
+  self:_bind({}, "a", function() self:_captureWindow() end, "Capture active window")
+  self:_bind({}, "z", function() self:_captureScreen() end, "Capture active screen")
   self:_bind({}, "m", function() self.toggleRatio() end, "Toggle display split between 70:30 and 50:50")
   self:_bind({}, "v", function() self.overlays:toggle("editor") end, "Toggle project Neovim")
   self:_bind({}, "g", function() self.overlays:toggle("git") end, "Toggle project Lazygit")
   self:_bind({}, "j", function() self.overlays:toggle("terminal") end, "Toggle project terminal")
   self:_bind({}, "w", function() self.overlays:hideAll() end, "Hide all project overlays")
+  self:_bind({}, "y", self.showNowPlaying, "Show Spotify's current track")
   self:_bind({}, "e", function()
     self.textLauncher:open(self.emojiPath, textData.emoji)
   end, "Insert emoji")
@@ -131,12 +139,12 @@ function DotMode:start()
   self:_bind({}, "t", function()
     self.textLauncher:open(self.snippetPath, textData.snippet)
   end, "Insert snippet")
-  self.modal:bind({}, "escape", function() self:exit() end)
+  self.modal:bind({}, "escape", nil, function() self:exit() end)
   catalog.add("Dot mode", "MainMod + . → Escape", "Leave dot mode",
     function() self:exit() end)
 
   local recognized = {}
-  for _, key in ipairs({"q", "a", "z", "m", "v", "g", "j", "w", "e", "r", "t", "escape"}) do
+  for _, key in ipairs({"q", "a", "z", "m", "v", "g", "j", "w", "y", "e", "r", "t", "escape"}) do
     recognized[hs.keycodes.map[key]] = true
   end
   self.keyTap = hs.eventtap.new({hs.eventtap.event.types.keyDown}, function(event)

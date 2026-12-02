@@ -81,7 +81,27 @@ assert(activated == nil)
 activated = nil
 local staleGeneration = gate:next()
 gate:next()
-appNavigation:_waitForWindow({bundleID = "example.app"}, {generation = staleGeneration}, false)
+appNavigation:_waitForWindow({bundleID = "example.app"}, {request = {generation = staleGeneration}})
 assert(activated == nil)
+
+local regular = {id = 20, appName = "Kitty", title = "terminal"}
+local project = {id = 21, appName = "Kitty", title = "my-project | Codex"}
+local launchCount, finishLaunch = 0, nil
+hs.application = {get = function() return {} end}
+appNavigation._launch = function(_, _, _, _, callback)
+  launchCount = launchCount + 1
+  finishLaunch = callback
+end
+local projectSession = {
+  bundleID = "example.app",
+  matchesTitle = function(title) return title == project.title end,
+}
+records = {regular}
+appNavigation:activate(projectSession, "focused", false)
+appNavigation:activate(projectSession, "focused", false)
+assert(launchCount == 1 and activated == nil)
+records = {regular, project}
+finishLaunch(true)
+assert(activated == project)
 
 print("Hammerspoon application navigation tests passed")

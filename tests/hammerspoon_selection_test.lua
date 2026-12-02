@@ -65,9 +65,33 @@ comma:cancel()
 local mediaActions = {}
 local media = MediaControls.new({
   commaSelection = comma,
+  spotifyBundleID = "test.spotify",
   openSpotify = function() mediaActions[#mediaActions + 1] = "spotify" end,
   sendMediaKey = function(key) mediaActions[#mediaActions + 1] = key end,
 })
+local webArea = {
+  AXRole = "AXWebArea",
+  AXURL = {url = "https://open.spotify.com/playlist/test"},
+  AXTitle = "Track • Artist",
+}
+local spotifyApp = {}
+hs.application = {get = function(bundleID)
+  assert(bundleID == "test.spotify")
+  return spotifyApp
+end}
+hs.axuielement = {applicationElement = function(app)
+  assert(app == spotifyApp)
+  return {elementSearch = function(_, callback, matches)
+    assert(matches(webArea))
+    callback()
+  end}
+end}
+hs.notify = {new = function(options)
+  assert(options.title == "Track" and options.informativeText == "Artist"
+    and options.withdrawAfter == 2)
+  return {send = function() mediaActions[#mediaActions + 1] = "now_playing" end}
+end}
+
 media:cycle(1)
 assert(chooser.row == 1 and chooser.choices[1].text == "Play/Pause")
 taps[#taps].callback({getFlags = function() return {} end})
@@ -75,34 +99,42 @@ assert(mediaActions[1] == "PLAY")
 
 media:cycle(1)
 media:cycle(1)
-assert(chooser.row == 2 and chooser.choices[2].text == "Next")
+assert(chooser.row == 2 and chooser.choices[2].text == "Spotify")
 taps[#taps].callback({getFlags = function() return {} end})
-assert(mediaActions[2] == "NEXT")
+assert(mediaActions[2] == "spotify")
 
 media:cycle(1)
 media:cycle(1)
 media:cycle(1)
-assert(chooser.row == 3)
+assert(chooser.row == 3 and chooser.choices[3].text == "Next")
 taps[#taps].callback({getFlags = function() return {} end})
-assert(mediaActions[3] == "PREVIOUS")
+assert(mediaActions[3] == "NEXT")
 
 media:cycle(-1)
-assert(chooser.row == 4 and chooser.choices[4].text == "Spotify")
+media:cycle(-1)
+assert(chooser.row == 4 and chooser.choices[4].text == "Previous")
 taps[#taps].callback({getFlags = function() return {} end})
-assert(mediaActions[4] == "spotify")
+assert(mediaActions[4] == "PREVIOUS")
+
+media:cycle(-1)
+assert(chooser.row == 5 and chooser.choices[5].text == "Now Playing")
+taps[#taps].callback({getFlags = function() return {} end})
+assert(mediaActions[5] == "now_playing")
 
 media:cycle(1)
 chooser.callback(nil)
-assert(#mediaActions == 4, "cancel must not send a media key")
+assert(#mediaActions == 5, "cancel must not run a media action")
 
 local systemEvents = {}
 hs.eventtap.event.newSystemKeyEvent = function(key, down)
   return {post = function() systemEvents[#systemEvents + 1] = {key = key, down = down} end}
 end
-local nativeMedia = MediaControls.new({commaSelection = comma, openSpotify = function() end})
-for index = 1, 3 do
-  nativeMedia:execute(MediaControls.actions[index])
-  assert(systemEvents[index * 2 - 1].key == MediaControls.actions[index].mediaKey)
+local nativeMedia = MediaControls.new({
+  commaSelection = comma, spotifyBundleID = "test.spotify", openSpotify = function() end,
+})
+for index, action in ipairs({MediaControls.actions[1], MediaControls.actions[3], MediaControls.actions[4]}) do
+  nativeMedia:execute(action)
+  assert(systemEvents[index * 2 - 1].key == action.mediaKey)
   assert(systemEvents[index * 2 - 1].down and not systemEvents[index * 2].down)
 end
 

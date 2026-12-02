@@ -30,23 +30,27 @@ full-width tabs that stay open while working in `Code`. Both start in the
 project directory in a new session. `Alt+Y` or `Open Yazi` in the command
 palette adds a missing Yazi tab, using Neovim's working directory when
 available. `Open Lazygit` in the palette adds a missing Lazygit tab at the
-registered project directory. Enter in a held pane reruns its command. The
-shell command `y` opens a Kitty overlay for image previews.
+registered project directory. Dev mode also opens both tools directly. Enter
+in a held pane reruns its command. The shell command `y` opens a Kitty overlay
+for image previews.
 
 Run `dev` from anywhere in a Git project to open its root. Outside Git, `dev`
 opens the current directory. Pass `dev <directory>` to use that exact directory.
-Running `dev` again for the same directory reuses the session and its panes.
-If Neovim or Codex exits, Enter in its held
-pane restarts the command. Zellij can also restore saved sessions after a server
-exit, with saved commands waiting for Enter.
+Running `dev` again for the same directory reuses a running session and its
+panes. If Neovim or Codex exits while the session is running, Enter in its held
+pane restarts the command. After the project session stops, `dev` starts a fresh
+session from `dev.kdl` using the tools on `PATH`. Project layouts disable Zellij
+session serialization, so extra tabs and pane changes last until the session
+stops. Opening a project through `dev` discards its old `EXITED` snapshot once.
+Regular Zellij sessions still use Zellij's saved layout and command confirmation.
 
 ## Names
 
 `dev` names each session after the project directory. If that name is taken,
 it adds the parent folder, as in `dotfiles · work`, and a number if needed.
 The local project registry maps the name to its full path. Opening a running
-legacy project through `dev` renames it in place. Open a saved legacy project
-once to restore it, then run `dev` again to update its name.
+legacy project through `dev` renames it in place. A stopped legacy project
+starts from `dev.kdl` under its short name.
 Existing shells keep their original environment. Use `zellij --session <name>`
 for native CLI actions from a shell created before the rename.
 In [`dev.kdl`](home/.config/zellij/layouts/dev.kdl), `tab name=` sets `Code`,
@@ -60,20 +64,36 @@ including `RunCommands`. The configured bar has no shell command widgets.
 Rounded pane frames show the tool names and use the same space as square
 frames. The role shortcuts also identify
 older panes by their running commands and restore their names. The Codex
-conversation title remains visible inside Codex. `Alt+P` shows project names
-and known paths, so equal folder names can be distinguished. The internal
-session ID stays the same when switching via the chooser.
+conversation title remains visible inside Codex. `Alt+P` shows registered project
+names and paths, so equal folder names can be distinguished. Switching to a
+running project via the chooser keeps its session ID.
 
-The project tab bar shows `↑ Scroll` or `↑ Search` while working in those
-Zellij modes. Zellij 0.46 exposes a numeric position to status plugins in
-single-pane title layouts. The horizontal stack with full frames uses the
-mode indicator. The native Session Manager lists the running sessions.
+The project tab bar shows one mode label on the right. `Locked` uses muted
+gray, `Dev` uses muted green, and `Normal` and the other Zellij modes use
+lighter gray. All mode labels use the same text weight. Zellij 0.46 exposes a
+numeric position to status plugins in single-pane title layouts. The horizontal
+stack with full frames uses the mode indicator. The native Session Manager lists
+the running sessions.
 
 ## Navigation
 
+On NixOS and macOS, `mainMod + J` opens the last regular Zellij session or
+creates `terminal` when needed. `mainMod + K` opens the last development
+project and starts it from `dev.kdl` if its session stopped. Kitty's Zellij
+window title lets the desktop select a matching attached window and remember
+session switches within that window. If the last project directory is unavailable,
+the shortcut looks for another project with a listed session. Run `dev` in a
+project to create its first development session. The home Stow step installs
+the shared session helper alongside the Zellij configuration.
+
+Closing Kitty detaches the client. The Zellij server keeps its panes running,
+and the shortcut can reattach in a new Kitty window. The project registry keeps
+paths available after a reboot, when stopped projects disappear from
+`zellij list-sessions`.
+
 | Shortcut | Action |
 | --- | --- |
-| `Alt+P` | Search project sessions by name or recorded path. Enter switches and Esc cancels. Use `dev` to open a project for the first time. |
+| `Alt+P` | Search known projects by name or recorded path. Enter opens the project and Esc cancels. Use `dev` to open a project for the first time. |
 | `Alt+Shift+S` | Open the native Zellij Session Manager for all sessions |
 | `Alt+,` | Switch immediately to the previous Zellij session. Press again to return. With no history, Zellij can pick another running session. |
 | `Alt+E` | Focus Neovim |
@@ -97,6 +117,27 @@ history, which can include ordinary Zellij sessions. The keypress switches
 immediately. A chooser that previews projects while Alt is held and accepts on
 release would need input handling beyond Zellij's keybinding interface. [Zellij keybinding actions](https://zellij.dev/documentation/keybindings-possible-actions)
 
+### Dev mode
+
+Press `Ctrl+.` in Locked or Normal mode, release Ctrl, then press an action
+key. Tabs created with the current project bar show `Dev` while the mode is
+active. Each action returns to Locked. `Esc`, `Enter`, `Ctrl+G` or `Ctrl+.`
+cancels. Unassigned keys stay in the mode.
+
+| Key | Action |
+| --- | --- |
+| `E` / `X` / `T` | Focus Neovim / Codex / Terminal |
+| `Y` / `G` | Open or focus Yazi / Lazygit |
+| `H/J/K/L` or arrows | Focus in that direction |
+| `F` | Toggle pane zoom |
+| `R` | Reset the project layout |
+| `P` / `Shift+P` | Search projects / open the command palette |
+| `,` | Switch to the previous session |
+
+Kitty sends `Ctrl+.` through the enhanced keyboard protocol on NixOS and
+macOS. Zellij uses its `Tmux` input mode for these bindings. The project tool
+and reset actions use the session registry to resolve the current project.
+
 ## Command palette
 
 Zellij opens the command palette in a floating pane on `Alt+Shift+P`. The
@@ -110,16 +151,19 @@ a bound key. `Alt+Shift+P` takes over the preset's pane group-marking shortcut.
 palette. Run it again to restore the previous split and pane sizes. Zellij
 still has its built-in `Ctrl+G`, `p`, `f` sequence for the same operation.
 
-[`dev.kdl`](home/.config/zellij/layouts/dev.kdl) is the standalone layout used
-when creating a project session. `Reset layout` uses a named native swap
-layout to arrange the `Code` tab. It brings existing tool panes back by ID,
-starts missing tools, and restores the `Yazi` and `Lazygit` tabs if needed.
-Saved sessions reopen with their saved panes. Use `Reset layout` to restore
-a missing Terminal and replace an older editor filename bar with the blank
-spacer. When updating the bars, it moves the running tools into a `Code` tab
-with the current project bar and spacer. A `Yazi` tab containing leftover
-panes from the older reset is kept as `Recovery <id>` so its processes stay
-available. Zellij closes a tab if moving its last pane empties it.
+[`dev.kdl`](home/.config/zellij/layouts/dev.kdl) defines the initial layout and
+the template for `Reset layout` (`Ctrl+.`, then `R`). Reset puts Neovim on
+the left at 60%, Codex and Terminal in the right-hand stack, and Yazi and
+Lazygit in their own full-width tabs. It puts Code, Yazi and Lazygit first in
+that order, expands Codex in the stack and focuses Neovim. Existing tool
+processes move by pane ID, including across tabs. Missing panes start in the
+project directory.
+
+Saved sessions reopen with their saved panes. Reset reapplies the Code swap
+layout and checks the resulting positions. If required, it moves the existing
+panes into a fresh tab with the current project bar and editor spacer. Extra
+panes stay available. A leftover tab using a reserved project tab name becomes
+`Recovery <id>`. Zellij closes a tab when moving its last pane empties it.
 [Zellij swap layouts](https://zellij.dev/documentation/swap-layouts)
 
 Alt is available for direct workflow actions in Locked mode. A Zellij binding
@@ -127,8 +171,8 @@ consumes the chord before the focused application can use it. For example,
 `Alt+B` moves backward by a word in Zsh, and `Alt+C` opens fzf's directory picker.
 `Alt+M` and `Alt+R` reach the Snacks picker, where they maximize it and switch
 regex search. `Ctrl+J` already focuses the lower LazyVim split and accepts
-Zsh input. `Ctrl+Alt+E/X/J` are candidates for direct focus. See the
-[Zellij and Neovim keybinding inventory](docs/dev-keybindings.md) for the audit.
+Zsh input. The keybinding inventory covers the audited contexts.
+[Zellij and Neovim keybinding inventory](docs/dev-keybindings.md)
 
 Among `Alt+A` through `Alt+Z`, `Alt+V` was the only chord with no binding found
 in Zellij, the audited Neovim mappings and Zsh's Emacs map with fzf. `Alt+S`

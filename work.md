@@ -40,7 +40,8 @@ The app keys are listed in the
 
 ### Automated checks
 
-From the repository root, check Lua syntax and run all mocked Hammerspoon tests.
+From the repository root, check the desktop launcher with the macOS system shell,
+check Lua syntax and run all mocked Hammerspoon tests.
 The macOS Nix configuration provides `lua` and `luac`; these commands do not need
 a running Hammerspoon session:
 
@@ -48,6 +49,7 @@ a running Hammerspoon session:
 cd ~/dotfiles
 (
   set -e
+  /bin/sh -n home/.local/bin/dev
   find home/.hammerspoon -name '*.lua' -exec luac -p {} +
   for test in tests/hammerspoon_*_test.lua; do
     lua "$test"
@@ -103,13 +105,14 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    Shift starts at Meet or Calendar, and release of `mainMod` accepts the current
    app. Check `F` for instance selection and `S` for the other slot without
    moving focus from the original side. Then use `mainMod + Y` and confirm that
-   Play/Pause, Next and Previous are followed by Spotify as the last entry.
+   the order is Play/Pause, Spotify, Next, Previous and Now Playing.
    Start playback in the Spotify Chrome PWA, focus another app, select each
    player action and release all `mainMod` modifiers. The chooser closes and
-   macOS delivers the matching media key to the active player. The last entry
-   activates the installed Spotify PWA in the selected slot. Repeat backwards
-   and cancel once to verify that canceling sends no media action. No native
-   Spotify installation or Apple Events permission is required.
+   macOS delivers the matching media key to the active player. The Spotify
+   entry activates the installed PWA in the selected slot. Check that Now
+   Playing and Dot Mode `Y` briefly show its track and artist while focus
+   stays in the other app. Check that Shift starts on Now Playing and cycles
+   backwards. Cancel once to verify that canceling sends no media action.
 8. Copy two text values and an image outside a password manager. Press
    `mainMod + V`, filter the chooser and select each older item in turn. The
    chooser closes, the original window regains focus and the selected text or
@@ -145,6 +148,18 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    Vim Insert mode, and create one when none exists. In Vim Insert mode it must
    still insert a line break. Select harmless output and verify
    `Ctrl+Shift+C`, then paste harmless text using `Ctrl+Shift+V` in both terminals.
+   In a disposable Zellij project, enter Dev mode with `Ctrl+.`. Check direct
+   focus with `E/X/T/Y/G` and cancel with `Esc`. Move a tool pane to another
+   tab, put Lazygit before Code and zoom the editor. Press `Ctrl+.`, then
+   `R` and check that Code, Yazi and Lazygit are back in order, the split
+   and stack are restored, and the moved tools retain their running state.
+   Use `mainMod + J` and `mainMod + K` to switch between a disposable regular
+   session and development session. Close each Kitty window and verify that
+   its shortcut reattaches to the same pane IDs. Add an extra tab in the
+   disposable project, quit its Zellij session, then press `mainMod + K`.
+   Confirm that the standard tabs open and the tools start immediately.
+   Quit it once more and open it from `Alt+P` in the regular session.
+   Check that `mainMod + C` focuses VS Code.
 10. In KeePassXC, use a disposable database with dummy credentials and TOTP.
     Check `Ctrl+B/C/U/T/Y` (username/password/URL/TOTP/password plus TOTP),
     `Ctrl+Shift+B/C/T` (visibility/show TOTP), `Ctrl+F`, new/edit/clone entry,
@@ -153,6 +168,12 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
     `Ctrl+F4`. Test entry Auto-Type through `Ctrl+Shift+V` only into a disposable
     text field. Confirm normal text editing and that clipboard history still
     excludes KeePassXC. Do not change global Auto-Type or Secret Service settings.
+11. Enter Dot Mode and release `Q` to start the region selector. Drag a rectangle,
+    then check the PNG in `~/screenshots`, paste the image and confirm the preview
+    notification. Repeat `Q` and cancel with `Escape`; the file count and clipboard
+    should stay the same. Use `A` on a disposable window and `Z` on each display.
+    Repeat `Z` after selecting an empty display with `mainMod + H` while keyboard
+    focus stays on the former display. Confirm `A` takes no capture in that state.
 
 ### Failure handling and report
 

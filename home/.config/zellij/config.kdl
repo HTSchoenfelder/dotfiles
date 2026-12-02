@@ -98,7 +98,7 @@ ui {
 //   - detach (Default)
 //   - quit
 // 
-// on_force_close "quit"
+on_force_close "detach"
  
 // Configure the scroll back buffer size
 // This is the number of lines zellij stores for each pane in the scroll back
@@ -228,6 +228,7 @@ keybinds preset="unlock-first" primary="Ctrl" secondary="Alt" {
         }
     }
     shared_among "normal" "locked" {
+        bind "Ctrl ." { SwitchToMode "Tmux"; }
         bind "Alt p" {
             Run "dev" "--pick" {
                 floating true
@@ -249,5 +250,40 @@ keybinds preset="unlock-first" primary="Ctrl" secondary="Alt" {
         bind "Alt x" { Run "dev" "--focus" "Codex" { background true; }; }
         bind "Alt t" { Run "dev" "--focus" "Terminal" { background true; }; }
         bind "Alt y" { Run "dev" "--yazi" { background true; }; }
+    }
+    // The unlock-first preset leaves Tmux available for a one-shot Dev mode.
+    tmux {
+        unbind "m" "o" "s" "Ctrl q"
+        bind "Ctrl ." "Esc" "Enter" "Ctrl g" { SwitchToMode "Locked"; }
+        bind "e" { SwitchToMode "Locked"; Run "dev" "--focus" "Neovim" { background true; }; }
+        bind "x" { SwitchToMode "Locked"; Run "dev" "--focus" "Codex" { background true; }; }
+        bind "t" { SwitchToMode "Locked"; Run "dev" "--focus" "Terminal" { background true; }; }
+        bind "y" { SwitchToMode "Locked"; Run "dev" "--open-tool" "Yazi" { background true; }; }
+        bind "g" { SwitchToMode "Locked"; Run "dev" "--open-tool" "Lazygit" { background true; }; }
+        bind "r" { SwitchToMode "Locked"; Run "dev" "--reset-layout" { background true; }; }
+        bind "h" "Left" { MoveFocusOrTab "Left"; SwitchToMode "Locked"; }
+        bind "j" "Down" { MoveFocus "Down"; SwitchToMode "Locked"; }
+        bind "k" "Up" { MoveFocus "Up"; SwitchToMode "Locked"; }
+        bind "l" "Right" { MoveFocusOrTab "Right"; SwitchToMode "Locked"; }
+        bind "f" { ToggleFocusFullscreen; SwitchToMode "Locked"; }
+        bind "," { SwitchToMode "Locked"; ToggleSession; }
+        bind "p" {
+            SwitchToMode "Locked"
+            Run "dev" "--pick" {
+                floating true
+                width "64%"
+                height "40%"
+                close_on_exit true
+            }
+        }
+        bind "Shift p" {
+            SwitchToMode "Locked"
+            Run "dev" "--commands" "--floating" {
+                floating true
+                width "64%"
+                height "40%"
+                close_on_exit true
+            }
+        }
     }
 }

@@ -29,7 +29,7 @@ The Zsh column shows the Emacs keymap with the configured fzf integration.
 | `Alt+M` | - | Toggle picker maximize | - |
 | `Alt+N` | Create pane | - | Search history forward |
 | `Alt+O` | Move tab right | - | - |
-| `Alt+P` | Search project sessions | Toggle picker preview | Search history backward |
+| `Alt+P` | Search known projects | Toggle picker preview | Search history backward |
 | `Alt+Q` | - | - | Save input for later |
 | `Alt+R` | - | Toggle regex in picker input | - |
 | `Alt+S` | - | Flash jump in picker input | Check spelling of word |
@@ -97,6 +97,7 @@ signature-help binding on `Ctrl+S` is overridden by LazyVim's save mapping.
 
 | Shortcut | Mode | Action |
 | --- | --- | --- |
+| `Ctrl+.` | Locked, Normal | Enter Dev mode for a one-shot action |
 | `Alt+Left/Right` | Locked, Normal | Focus left/right, or switch tabs at the edge |
 | `Alt+Up/Down` | Locked, Normal | Focus pane above/below |
 | `Alt+=` or `Alt++` | Locked, Normal | Increase pane size |
@@ -107,9 +108,23 @@ signature-help binding on `Ctrl+S` is overridden by LazyVim's save mapping.
 | `Alt+Shift+S` | All input modes | Open the native Session Manager |
 
 The command palette shows whether shortcuts come from `Dev` or the native
-`Zellij` preset. `Open Lazygit` is available in a project with no keybinding.
-`Toggle pane zoom` uses Zellij fullscreen, also available in the preset via
-`Ctrl+G`, `p`, `f`.
+`Zellij` preset. `Toggle pane zoom` uses Zellij fullscreen, also available
+in the preset via `Ctrl+G`, `p`, `f`.
+
+### Dev mode
+
+Press `Ctrl+.`, then the action key. Each action returns to Locked.
+
+| Key | Action |
+| --- | --- |
+| `E` / `X` / `T` | Focus Neovim / Codex / Terminal |
+| `Y` / `G` | Open or focus Yazi / Lazygit |
+| `H/J/K/L` or arrows | Focus left/down/up/right |
+| `F` | Toggle pane zoom |
+| `R` | Restore project pane and tab positions |
+| `P` / `Shift+P` | Search known projects / open the command palette |
+| `,` | Switch to the previous session |
+| `Esc` / `Enter` / `Ctrl+.` / `Ctrl+G` | Return to Locked |
 
 ### Mode-specific bindings
 

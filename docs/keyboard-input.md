@@ -78,6 +78,10 @@ missed chord, but they do not make Ctrl shortcuts second-class inputs.
 
 ## Zellij boundary
 
+`MainMod + J` opens the regular Zellij session and `MainMod + K` opens the last
+development project. Zellij owns the processes in those sessions when Kitty
+detaches. A stopped project opens with the standard project layout.
+
 Nix installs Zellij on both NixOS and macOS. The tracked
 `home/.config/zellij/config.kdl` enables full, rounded pane borders to highlight the
 focused pane and selects the built-in `unlock-first` preset with primary `Ctrl`
@@ -88,9 +92,15 @@ clipboard, with `Command+C/V` aliases on macOS. All other Kitty keyboard
 mappings are disabled. The enhanced keyboard protocol distinguishes
 `Ctrl+Shift+P` from `Ctrl+P`.
 Press `Ctrl+G` to unlock, then `p` for Pane mode or `t` for Tab mode. These are
-sequential key presses. `Enter`, `Esc` or `Ctrl+G` returns from either mode to
+sequential key presses. The project bar shows the current mode on the right.
+`Enter`, `Esc` or `Ctrl+G` returns from either mode to
 Locked. Directional navigation stays in its mode; creating or closing a pane or
 tab returns to Locked automatically.
+
+`Ctrl+.` uses the enhanced keyboard protocol to enter Dev mode from Locked
+or Normal. A single key runs a Zellij action and returns to Locked. `E/X/T`
+focus Neovim, Codex or Terminal, `Y/G` open the tool tabs, and `R` restores
+the project layout. See the [full Dev mode bindings](dev-keybindings.md#dev-mode).
 
 Direct Alt shortcuts remain active in Locked mode:
 

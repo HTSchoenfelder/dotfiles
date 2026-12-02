@@ -148,13 +148,25 @@ application's windows instead of inventorying every desktop window. Repeating an
 action skips native focus and frame calls when both already match the requested
 slot, avoiding redundant Accessibility redraws.
 
+`MainMod + J` opens the regular Zellij session and `MainMod + K` opens the
+last development project. Both use Kitty's Zellij title to match an existing
+window. Hammerspoon launches Kitty with the shared session helper when needed.
+The helper recreates stopped project sessions from `dev.kdl` using the project
+registry. `MainMod + C` selects VS Code.
+
 Project overlays are ordinary Kitty windows. Toggling an overlay restores and
 centres that window on the active display; toggling it off minimizes only that
 window. Only one project overlay is kept visible at a time. No hidden workspace is
 required.
 
-Dot Mode stores region, window and display captures in `~/screenshots`, matching
-Hyprland's `HYPRSHOT_DIR`.
+Dot Mode dismisses its notice and starts capture on release of `Q`, `A` or `Z`.
+`Q` opens the native region crosshair, with `Escape` to cancel. `A` captures the
+visible area within the focused window's bounds if that window is on the active
+display. `Z` captures the whole active display, including when `MainMod + H`
+selects an empty display and native keyboard focus stays elsewhere.
+With Screen Recording permission, Hammerspoon uses macOS `screencapture` to save
+a timestamped PNG in `~/screenshots`, copies the image to the pasteboard and
+posts a preview in Notification Center. This matches the Hyprshot sequence.
 
 ## Launcher and hardware integration
 
@@ -170,11 +182,12 @@ Comma Selection or media row opens its normal chooser for the final selection.
 The launcher places an existing application window in the captured focused slot;
 new native windows are assigned from window-created events.
 Player actions send native macOS media-key press/release pairs to the active
-player. The Spotify launcher targets the installed Chrome PWA by its bundle ID;
-it does not require the native Spotify application or Apple Events permission.
-The macOS `Y` chooser retains Play/Pause, Next, Previous and Spotify. Hyprland
-also offers Now Playing at the end and Dot Mode `Y` for a brief MPRIS notification;
-the Chrome PWA has no matching metadata action in this Hammerspoon configuration.
+player. The Spotify launcher targets the installed Chrome PWA by bundle ID.
+The `Y` chooser follows the Hyprland order of Play/Pause, Spotify, Next,
+Previous and Now Playing. Shift starts at Now Playing and reverses the order.
+Now Playing and Dot Mode `Y` read the running Spotify PWA's accessible web
+title and briefly show the track and artist without moving focus. Hyprland
+also includes cover art when MPRIS provides it.
 
 RØDECaster MIDI remains entirely in Hammerspoon. `MainMod + Backslash` sends one
 absolute mute or unmute value; it does not emulate a momentary button press. The

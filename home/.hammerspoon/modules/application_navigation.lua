@@ -30,22 +30,27 @@ function ApplicationNavigation.new(options)
     timeout = options.launchTimeoutSeconds or 15,
     pollInterval = options.launchPollIntervalSeconds or 0.1,
     launchTasks = {},
+    pendingLaunches = {},
   }, ApplicationNavigation)
 end
 
-function ApplicationNavigation:_request(application, mode, generation)
-  local request = self.orchestrator:capture(mode, generation)
-  if request then request.application = application end
-  return request
+function ApplicationNavigation:_list(application, request, chooseInstance, callback)
+  self.repository:listForBundle(application.bundleID, function(windows)
+    if application.matchesTitle then
+      local matches = {}
+      for _, window in ipairs(windows) do
+        if application.matchesTitle(window.title, chooseInstance or request.mode == "other") then
+          matches[#matches + 1] = window
+        end
+      end
+      windows = matches
+    end
+    callback(windows)
+  end)
 end
 
 function ApplicationNavigation:_showOrChoose(windows, request, chooseInstance)
-  if not request or not self.gate:isCurrent(request.generation) then
-    if request and request.application then
-      self.orchestrator:expectBundle(request.application.bundleID, false)
-    end
-    return
-  end
+  if not request or not self.gate:isCurrent(request.generation) then return end
   local excluded = self.orchestrator:excluded(request)
   local candidates = {}
   for _, window in ipairs(windows) do
@@ -54,30 +59,23 @@ function ApplicationNavigation:_showOrChoose(windows, request, chooseInstance)
     end
   end
   windows = candidates
-  if #windows == 0 then
-    if request.application then self.orchestrator:expectBundle(request.application.bundleID, false) end
-    return
-  end
+  if #windows == 0 then return end
   if chooseInstance then
     local choices = {}
     for _, window in ipairs(windows) do choices[#choices + 1] = choice(window) end
     local chooser = self.chooserFactory()
     chooser:show(choices, function(selected)
-      if request.application then
-        self.orchestrator:expectBundle(request.application.bundleID, false)
-      end
       if selected and self.gate:isCurrent(request.generation) then
         self.orchestrator:activate(selected.record, request)
       end
     end, request.screen)
     return
   end
-  if request.application then self.orchestrator:expectBundle(request.application.bundleID, false) end
   self.orchestrator:activate(windows[1], request)
 end
 
 function ApplicationNavigation:_launch(application, running, generation, callback)
-  if running and application.newWindowShortcut then
+  if running and application.newWindowShortcut and not application.launchArguments then
     hs.eventtap.keyStroke(
       application.newWindowShortcut.modifiers,
       application.newWindowShortcut.key,
@@ -88,13 +86,7 @@ function ApplicationNavigation:_launch(application, running, generation, callbac
     return
   end
 
-  local arguments = {"-g"}
-  for name, value in pairs(application.launchEnvironment or {}) do
-    arguments[#arguments + 1] = "--env"
-    arguments[#arguments + 1] = name .. "=" .. value
-  end
-  arguments[#arguments + 1] = "-b"
-  arguments[#arguments + 1] = application.bundleID
+  local arguments = application.launchArguments or {"-g", "-b", application.bundleID}
   local task
   task = hs.task.new("/usr/bin/open", function(exitCode)
     self.launchTasks[generation] = nil
@@ -107,20 +99,27 @@ function ApplicationNavigation:_launch(application, running, generation, callbac
   end
 end
 
-function ApplicationNavigation:_waitForWindow(application, request, chooseInstance)
+function ApplicationNavigation:_finishLaunch(application)
+  self.pendingLaunches[application] = nil
+  for pending in pairs(self.pendingLaunches) do
+    if pending.bundleID == application.bundleID then return end
+  end
+  self.orchestrator:expectBundle(application.bundleID, false)
+end
+
+function ApplicationNavigation:_waitForWindow(application, launch)
   local deadline = hs.timer.secondsSinceEpoch() + self.timeout
   local function poll()
-    self.repository:listForBundle(application.bundleID, function(windows)
+    local request = launch.request
+    local chooseInstance = launch.chooseInstance
+    self:_list(application, request, chooseInstance, function(windows)
       if #windows > 0 then
-        if self.gate:isCurrent(request.generation) then
-          self:_showOrChoose(windows, request, chooseInstance)
-        else
-          self.orchestrator:expectBundle(application.bundleID, false)
-        end
+        self:_finishLaunch(application)
+        self:_showOrChoose(windows, request, chooseInstance)
         return
       end
       if hs.timer.secondsSinceEpoch() >= deadline then
-        self.orchestrator:expectBundle(application.bundleID, false)
+        self:_finishLaunch(application)
         if self.gate:isCurrent(request.generation) then
           hs.notify.new({
             title = "Hammerspoon",
@@ -140,25 +139,31 @@ function ApplicationNavigation:activate(application, mode, chooseInstance, reque
   if request then
     generation = request.generation
     if not self.gate:isCurrent(generation) then return end
-    request.application = application
   else
     generation = self.gate:next()
-    request = self:_request(application, mode, generation)
+    request = self.orchestrator:capture(mode, generation)
   end
   if not request then return end
-  self.repository:listForBundle(application.bundleID, function(windows)
+  self:_list(application, request, chooseInstance, function(windows)
     if not self.gate:isCurrent(generation) then return end
     if #windows > 0 then
       self:_showOrChoose(windows, request, chooseInstance)
       return
     end
 
+    local pending = self.pendingLaunches[application]
+    if pending then
+      pending.request, pending.chooseInstance = request, chooseInstance
+      return
+    end
+    local launch = {request = request, chooseInstance = chooseInstance}
+    self.pendingLaunches[application] = launch
     local running = hs.application.get(application.bundleID)
     self.orchestrator:expectBundle(application.bundleID, true)
     self:_launch(application, running, generation, function(launched)
       if not launched then
-        self.orchestrator:expectBundle(application.bundleID, false)
-        if self.gate:isCurrent(generation) then
+        self:_finishLaunch(application)
+        if self.gate:isCurrent(launch.request.generation) then
           hs.notify.new({
             title = "Hammerspoon",
             informativeText = "Could not launch " .. application.name,
@@ -166,7 +171,7 @@ function ApplicationNavigation:activate(application, mode, chooseInstance, reque
         end
         return
       end
-      self:_waitForWindow(application, request, chooseInstance)
+      self:_waitForWindow(application, launch)
     end)
   end)
 end

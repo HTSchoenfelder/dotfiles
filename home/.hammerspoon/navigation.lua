@@ -24,10 +24,24 @@ end
 
 function navigation.start()
   local settings = config.navigation
+  local sessionDesktop = dofile(config.paths.repository .. "/home/.config/zellij/desktop.lua")
   local function chooserFactory() return Chooser.new(config.chooser) end
   local gate = RequestGate.new()
   local history = WindowHistory.new()
   history:start()
+  local function rememberSession(window)
+    if not window then return end
+    local app = window:application()
+    if app and app:bundleID() == "net.kovidgoyal.kitty" then
+      sessionDesktop.remember(window:title())
+    end
+  end
+  history.filter:subscribe(hs.window.filter.windowFocused, rememberSession)
+  history.filter:subscribe(hs.window.filter.windowTitleChanged, function(window)
+    local focused = hs.window.focusedWindow()
+    if focused and window and focused:id() == window:id() then rememberSession(window) end
+  end)
+  rememberSession(hs.window.focusedWindow())
   local repository = WindowRepository.new(history)
   local orchestrator = LayoutOrchestrator.new(repository, gate, settings):start()
   local layoutBorders = LayoutBorders.new(
@@ -64,6 +78,12 @@ function navigation.start()
   for _, application in ipairs(applications) do
     if application.key then
       local app = application
+      local kind = app.sessionKind
+      if kind then
+        app.matchesTitle = function(title, anySession) return sessionDesktop.matches(kind, title, anySession) end
+        app.launchArguments = {"-g", "-na", config.paths.kittyApp, "--args",
+          os.getenv("HOME") .. "/.local/bin/dev", "--desktop-session", kind}
+      end
       local label = "MainMod + " .. app.key:upper()
       local function activate(mode, chooseInstance)
         applicationNavigation:activate(app, mode, chooseInstance)
@@ -72,7 +92,7 @@ function navigation.start()
         activate(heldKeys:isDown(settings.otherSlotKey) and "other" or "focused",
           heldKeys:isDown(settings.filterKey))
       end)
-      catalog.add("Applications", label, "Focus " .. app.name,
+      catalog.add("Applications", label, app.description or ("Focus " .. app.name),
         function() activate("focused", false) end)
       catalog.add("Applications", "MainMod + F + " .. app.key:upper(),
         "Choose " .. app.name .. " window", function() activate("focused", true) end)

@@ -31,8 +31,11 @@ other-slot selection. An `S` selection expands one slot into two only when a
 distinct window becomes available.
 
 “App Key” means a configured application or two-entry application group pressed
-with `mainMod`. Direct keys are `J` = Kitty / Zellij, `K` = VS Code, `L` = Chrome,
-`;` = Obsidian and `O` = KeePassXC. Group key `I` cycles Google Chat then Google
+with `mainMod`. Direct keys are `J` for the regular Zellij session, `K` for the
+last development project, `C` for VS Code, `L` for Chrome, `;` for Obsidian and
+`O` for KeePassXC. The two session keys use the same slot lifecycle. Hyprland
+waits for the launched Kitty window's Zellij title before placing it in the
+requested slot. Group key `I` cycles Google Chat then Google
 Meet; `U` cycles Gmail then Google Calendar. The groups use the same Rofi cycling
 and modifier-release acceptance as Comma Selection, and Shift reverses their
 order. Held `F` requests instance selection after choosing the application, held
@@ -213,7 +216,10 @@ the mode ends. A no-op press binding consumes the selected key before its releas
 binding runs the action, so a focus-changing action cannot leak either event into
 the old or newly focused client. `Q`, `A` and `Z`
 capture a region, the active window and the active
-monitor. `/` toggles the active display split. `B` selects and toggles connected
+monitor. `Q` uses a drag selection with `Escape` to cancel. `A` captures the area
+within the active window's bounds. Hyprshot saves a timestamped PNG in
+`~/screenshots`, copies the image to the clipboard and shows a preview notification.
+`/` toggles the active display split. `B` selects and toggles connected
 displays. `V`, `G` and `J` toggle project Neovim, Lazygit and terminal overlays;
 `W` hides all project overlays. `Y` shows the current Spotify track. `E` and `T`
 select emojis and snippets. The submap resets before the selected tool opens.

@@ -39,6 +39,7 @@ function shortcuts.start(services)
   local mediaControls = MediaControls.new({
     commaSelection = services.commaSelection,
     openSpotify = function() services.applications:activate(spotify, "focused", false) end,
+    spotifyBundleID = spotify.bundleID,
   })
   hs.hotkey.bind(config.hyper, "y", function() mediaControls:cycle(1) end, nil,
     function() mediaControls:cycle(1) end)
@@ -67,6 +68,8 @@ function shortcuts.start(services)
     textLauncher = textLauncher,
     resetLayout = function() services.orchestrator:resetFocused() end,
     toggleRatio = function() services.orchestrator:toggleRatio() end,
+    showNowPlaying = function() mediaControls:showNowPlaying() end,
+    activeScreen = function() return services.orchestrator:activeScreen() end,
     screenshotDirectory = config.paths.screenshots,
     emojiPath = config.paths.repository .. "/home/.config/hypr/launcher-data/emoji.txt",
     snippetPath = config.paths.repository .. "/home/.config/hypr/launcher-data/snippets.txt",

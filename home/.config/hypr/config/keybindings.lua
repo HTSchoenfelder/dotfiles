@@ -15,6 +15,7 @@ local project_overlays = require("lib.project_overlays")
 local workspace_reset = require("lib.workspace_reset")
 local shortcut_catalog = require("lib.shortcut_catalog")
 local config_directory = assert(debug.getinfo(1, "S").source:match("^@(.*)/config/keybindings.lua$"))
+local session_desktop = dofile(config_directory .. "/../zellij/desktop.lua")
 
 shortcut_catalog.reset()
 
@@ -61,12 +62,31 @@ local applications_by_id = {}
 for _, application in ipairs(settings.applications) do
     assert(application.id and not applications_by_id[application.id], "Application IDs must be unique")
     applications_by_id[application.id] = application
+    local kind = application.session_kind
+    if kind then
+        application.matches_title = function(title, any_session)
+            return session_desktop.matches(kind, title, any_session)
+        end
+    end
 end
+local function remember_session(window)
+    if window and settings.terminal_classes[window.class:lower()] then session_desktop.remember(window.title) end
+end
+hl.on("window.active", remember_session)
+hl.on("window.title", function(window)
+    local active = hl.get_active_window()
+    if active and active.address == window.address then remember_session(active) end
+end)
+remember_session(hl.get_active_window())
+
 local function focused_application()
     local active = hl.get_active_window()
     if not active then return end
+    if settings.terminal_classes[active.class:lower()] then
+        return { class = "kitty", window_classes = settings.terminal_classes }
+    end
     for _, application in ipairs(settings.applications) do
-        if active.class:lower() == application.class:lower() then return application end
+        if not application.session_kind and active.class:lower() == application.class:lower() then return application end
     end
     return { class = active.class }
 end
@@ -76,12 +96,12 @@ local function selection_target()
 end
 
 for _, application in ipairs(settings.applications) do
-    if application.class == "kitty" then terminal = application end
+    if application.id == "terminal" then terminal = application end
     if application.key then
         bind(application.key, function()
             windows.activate(application, { target = selection_target() },
                 hl.is_key_down(settings.filter_key:lower()))
-        end, "Fill focused slot with " .. application.name, "Applications")
+        end, application.description or "Fill focused slot with " .. application.name, "Applications")
         shortcut_catalog.add("Applications", shortcut_catalog.main("F + " .. application.key),
             "Select " .. application.name .. " instance", function()
                 windows.activate(application, {}, true)
