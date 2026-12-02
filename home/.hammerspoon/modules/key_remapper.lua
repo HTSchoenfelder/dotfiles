@@ -15,6 +15,14 @@ local generalCommandKeys = {
   z = true,
 }
 
+local obsidianCommandKeys = {
+  [","] = true, ["/"] = true, [";"] = true,
+  ["0"] = true, ["1"] = true, ["2"] = true, ["3"] = true, ["4"] = true,
+  ["5"] = true, ["6"] = true, ["7"] = true, ["8"] = true, ["9"] = true,
+  ["-"] = true, ["="] = true,
+  b = true, d = true, e = true, g = true, i = true, k = true, l = true,
+}
+
 local keepassCommandKeys = {
   [","] = true, ["/"] = true,
   b = true, c = true, d = true, e = true, f = true, l = true,
@@ -105,6 +113,7 @@ function KeyRemapper.new(options, runtime)
   return setmetatable({
     chromeBundleID = options.chromeBundleID or "com.google.Chrome",
     keepassBundleID = options.keepassBundleID or "org.keepassxc.keepassxc",
+    obsidianBundleID = options.obsidianBundleID or "md.obsidian",
     terminalApps = toSet(options.terminalBundleIDs),
     vsCodeBundleID = options.vsCodeBundleID or "com.microsoft.VSCode",
     eventtapNew = runtime.eventtapNew or function(types, callback)
@@ -163,6 +172,36 @@ function KeyRemapper:_terminalTranslation(key, flags)
   end
   if key == "z" then
     return {mods = {"cmd", "shift"}, key = "z"}
+  end
+
+  return nil
+end
+
+function KeyRemapper:_obsidianTranslation(key, flags)
+  if not flags.ctrl or flags.cmd then
+    return nil
+  end
+
+  if key == "return" then
+    local mods = flags.alt and {"cmd", "alt"} or {"cmd"}
+    return {mods = modifiers(mods, flags.shift), key = key}
+  end
+  if flags.alt then
+    if not flags.shift and (key == "left" or key == "right") then
+      return {mods = {"cmd", "alt"}, key = key}
+    end
+    return nil
+  end
+  if not flags.shift then
+    if key == "h" then
+      return {mods = {"cmd", "alt"}, key = "f"}
+    end
+    if key == "pageup" or key == "pagedown" then
+      return {mods = {"cmd", "shift"}, key = key == "pageup" and "[" or "]"}
+    end
+  end
+  if obsidianCommandKeys[key] then
+    return {mods = modifiers({"cmd"}, flags.shift), key = key}
   end
 
   return nil
@@ -270,6 +309,10 @@ function KeyRemapper:translate(bundleID, key, flags, context)
   if bundleID == self.keepassBundleID then
     local keepassTarget = self:_keepassTranslation(key, flags)
     if keepassTarget then return keepassTarget end
+  end
+  if bundleID == self.obsidianBundleID then
+    local obsidianTarget = self:_obsidianTranslation(key, flags)
+    if obsidianTarget then return obsidianTarget end
   end
   if bundleID == self.chromeBundleID then
     local chromeTarget = self:_chromeTranslation(key, flags)

@@ -17,7 +17,7 @@ return {
         { id = "development", name = "Development session", key = "K", class = "kitty", session_kind = "project",
             description = "Open last development project", window_classes = terminal_classes, launch_class = "zellij-dev",
             command = { "kitty", "--class", "zellij-dev", "dev", "--desktop-session", "project" } },
-        { id = "code", name = "VS Code", key = "C", class = "code", command = { "code" } },
+        { id = "code", name = "VS Code", class = "code", command = { "code" } },
         { id = "chrome", name = "Chrome", key = "L", class = "google-chrome", command = { "google-chrome-stable" } },
         {
             id = "chat",

@@ -21,7 +21,7 @@ the focused application and movement inside text.
 
 | Component | Responsibility |
 | --- | --- |
-| Hammerspoon | Cross-application GUI editing, text navigation, VS Code native/webview text inputs and KeePassXC-specific translations |
+| Hammerspoon | Cross-application GUI editing, text navigation, VS Code native/webview text inputs and Obsidian/KeePassXC-specific translations |
 | VS Code `keybindings.json` | Shared Linux/macOS workbench shortcuts, `Ctrl` actions outside editor text and terminal clipboard actions |
 | Kitty | Clipboard shortcuts; left Option acts as terminal Alt and right Option preserves AltGr characters and umlauts |
 | Native terminal applications | Shell and TUI `Ctrl` sequences; Hammerspoon only translates explicit clipboard shortcuts |
@@ -98,11 +98,27 @@ the address bar and `Command+P` opens Print.
 
 ## Obsidian
 
-Obsidian uses the general GUI translation, including editing and text navigation.
+Obsidian uses the general GUI translation for copy/cut/paste, selection,
+undo/redo, find, file/tab actions and text navigation. An Obsidian-specific table
+adds the command shortcuts that are outside the general GUI map.
 Physical `Ctrl+P` and `Ctrl+Shift+P` pass through unchanged. The shared
 `home/.config/obsidian-shared/hotkeys.json` binds them directly to Quick switcher
 and Command palette on both platforms. Quick switcher also retains a native
 `Mod+P` alias (`Command+P` on macOS, `Ctrl+P` on Linux).
+
+| Physical input | macOS delivery | Action |
+| --- | --- | --- |
+| `Ctrl+B/I/K` | `Command+B/I/K` | Bold, italic, insert link |
+| `Ctrl+D/E/G/L` | `Command+D/E/G/L` | Delete paragraph, toggle reading view, graph, toggle task status |
+| `Ctrl+Shift+K` | `Command+Shift+K` | Delete current line |
+| `Ctrl+/` and `Ctrl+;` | `Command+/` and `Command+;` | Toggle comment, add property |
+| `Ctrl+,` | `Command+,` | Settings |
+| `Ctrl+1..9` | `Command+1..9` | Select numbered tab; 9 selects the last tab |
+| `Ctrl+-/=/0` | `Command+-/=/0` | Zoom out/in/reset; Shift is preserved for `+` |
+| `Ctrl+H` | `Command+Option+F` | Find and Replace |
+| `Ctrl+PageUp/PageDown` | `Command+Shift+[/]` | Previous/next tab; `Ctrl+Tab` and `Ctrl+Shift+Tab` pass through |
+| `Ctrl+Enter` | `Command+Enter` | Open link in a new tab; Alt opens a split and Alt+Shift a window |
+| `Ctrl+Alt+Left/Right` | `Command+Option+Left/Right` | Back/forward in navigation history |
 
 Obsidian owns configurable command hotkeys; Hammerspoon owns general macOS
 translation for system editing/navigation keys. System editing shortcuts such as

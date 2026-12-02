@@ -14,12 +14,6 @@ local applications = {
     description = "Open last development project",
   },
   {
-    key = "c",
-    name = "Code",
-    bundleID = "com.microsoft.VSCode",
-    newWindowShortcut = {modifiers = {"cmd", "shift"}, key = "n"},
-  },
-  {
     key = "l",
     name = "Google Chrome",
     bundleID = "com.google.Chrome",

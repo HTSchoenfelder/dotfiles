@@ -159,7 +159,8 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    disposable project, quit its Zellij session, then press `mainMod + K`.
    Confirm that the standard tabs open and the tools start immediately.
    Quit it once more and open it from `Alt+P` in the regular session.
-   Check that `mainMod + C` focuses VS Code.
+   Open VS Code through `mainMod + R` and select an existing instance through
+   `mainMod + P`.
 10. In KeePassXC, use a disposable database with dummy credentials and TOTP.
     Check `Ctrl+B/C/U/T/Y` (username/password/URL/TOTP/password plus TOTP),
     `Ctrl+Shift+B/C/T` (visibility/show TOTP), `Ctrl+F`, new/edit/clone entry,

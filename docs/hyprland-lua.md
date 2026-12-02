@@ -32,7 +32,7 @@ distinct window becomes available.
 
 “App Key” means a configured application or two-entry application group pressed
 with `mainMod`. Direct keys are `J` for the regular Zellij session, `K` for the
-last development project, `C` for VS Code, `L` for Chrome, `;` for Obsidian and
+last development project, `L` for Chrome, `;` for Obsidian and
 `O` for KeePassXC. The two session keys use the same slot lifecycle. Hyprland
 waits for the launched Kitty window's Zellij title before placing it in the
 requested slot. Group key `I` cycles Google Chat then Google

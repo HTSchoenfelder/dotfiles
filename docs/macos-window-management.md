@@ -152,7 +152,8 @@ slot, avoiding redundant Accessibility redraws.
 last development project. Both use Kitty's Zellij title to match an existing
 window. Hammerspoon launches Kitty with the shared session helper when needed.
 The helper recreates stopped project sessions from `dev.kdl` using the project
-registry. `MainMod + C` selects VS Code.
+registry. Use the application launcher (`MainMod + R`) to open VS Code or the
+window chooser (`MainMod + P`) to select an existing window.
 
 Project overlays are ordinary Kitty windows. Toggling an overlay restores and
 centres that window on the active display; toggling it off minimizes only that

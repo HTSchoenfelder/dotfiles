@@ -305,12 +305,12 @@ retaining focus. Held `F` opens the instance chooser, including for one instance
 An **App Key** is a configured key that identifies either one application or a
 small application group while `mainMod` is held. References such as `F + App Key`
 and `S + App Key` compose those modifiers with that key; for example,
-`mainMod + F + S + C` chooses a VS Code instance for the other slot.
+`mainMod + F + S + L` chooses a Chrome instance for the other slot.
 
 | Shortcut | Action |
 | --- | --- |
 | `mainMod + J/K` | Open the regular Zellij session / last development project in the focused slot |
-| `mainMod + C/L/;/O` | Fill the focused slot with VS Code / Chrome / Obsidian / KeePassXC |
+| `mainMod + L/;/O` | Fill the focused slot with Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Google Chat → Google Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Google Calendar / Calendar → Gmail; release `mainMod` to accept |
 | `mainMod + F + app key` | Choose an application instance for the focused slot |
@@ -379,7 +379,7 @@ The native master layout owns geometry; navigation changes slot contents.
 VLC windows remain fully opaque despite the global window opacity settings.
 The left slot is the master. The right slot is the only stack window. Direct App
 Keys are `J` for the regular terminal session, `K` for the last development
-project, `C` for VS Code, `L` for Chrome, `;` for Obsidian and `O` for KeePassXC.
+project, `L` for Chrome, `;` for Obsidian and `O` for KeePassXC.
 Group App Keys use the same modifier-release selection lifecycle
 as Comma Selection and `Y`: `I` cycles Google Chat then Google Meet, while `U`
 cycles Gmail then Google Calendar. Shift starts each group from its second entry.
@@ -389,7 +389,7 @@ cycles Gmail then Google Calendar. Shift starts each group from its second entry
 | Shortcut | Action |
 | --- | --- |
 | `mainMod + J/K` | Open the regular Zellij session / last development project in the focused slot |
-| `mainMod + C/L/;/O` | Fill the focused slot with VS Code / Chrome / Obsidian / KeePassXC |
+| `mainMod + L/;/O` | Fill the focused slot with Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Chat → Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Calendar / Calendar → Gmail; release `mainMod` to accept |
 | `mainMod + F + app key` | Choose an instance for the focused slot |
@@ -490,8 +490,8 @@ visit occupied slots because native master tiling has no independently focusable
 empty slot.
 
 For example, VS Code left and Chrome right remain a two-slot layout when `J`
-replaces VS Code with the terminal session. `S + C` then replaces Chrome with
-VS Code while focus stays on the terminal session. `N` swaps the two windows
+replaces VS Code with the terminal session. `S + O` then replaces Chrome with
+KeePassXC while focus stays on the terminal session. `N` swaps the two windows
 while focus stays on the same screen side.
 
 Workspace selection remains `mainMod + B` / `Shift + B`; media selection remains
@@ -599,6 +599,9 @@ The shared hotkeys map `Ctrl+P` to Quick switcher and `Ctrl+Shift+P` to Command
 palette directly on both platforms. Quick switcher also retains a native `Mod+P`
 alias (`Command+P` on macOS, `Ctrl+P` on Linux). Hammerspoon passes these `Ctrl`
 shortcuts through and handles system editing and text navigation in Obsidian.
+Its Obsidian-specific translations also cover formatting, links, reading view,
+graph, properties, settings, numbered tabs, zoom, tab navigation and navigation
+history. `Ctrl+H` opens Find and Replace through `Command+Option+F` on macOS.
 Changes that Obsidian writes through these links are shared by all linked vaults
 and appear as changes in the dotfiles repository.
 
@@ -610,7 +613,7 @@ implements the same actions and translates the common Linux-shaped Chrome and
 system text shortcuts to their native macOS events. General GUI applications
 also receive `Ctrl+N/O/T` as their native `Command` actions. `Ctrl+P` and
 `Ctrl+Shift+P` remain application-owned; Chrome keeps its explicit `Ctrl+P` tab
-search rule. Chrome and KeePassXC keep their specific meanings. VS Code remains
+search rule. Chrome, Obsidian and KeePassXC keep their specific meanings. VS Code remains
 context-owned for commands, Monaco, Vim and its terminal, while native and webview text inputs
 receive editing and navigation translation. Its status is documented in
 [macOS keyboard parity](docs/macos-keyboard-parity.md).

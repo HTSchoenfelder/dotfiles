@@ -80,6 +80,28 @@ assertIgnored(gui, "p", {ctrl = true})
 assertIgnored(gui, "p", {ctrl = true, shift = true})
 assertIgnored(obsidian, "p", {ctrl = true})
 assertIgnored(obsidian, "p", {ctrl = true, shift = true})
+for _, key in ipairs({"a", "c", "f", "n", "o", "s", "t", "v", "w", "x", "z",
+    "b", "d", "e", "g", "i", "k", "l", ",", "/", ";", "0", "1", "9", "-", "="}) do
+  assertTarget(obsidian, key, {ctrl = true}, {"cmd"}, key)
+  assertTarget(obsidian, key, {ctrl = true, shift = true}, {"cmd", "shift"}, key)
+end
+assertTarget(obsidian, "h", {ctrl = true}, {"cmd", "alt"}, "f")
+assertTarget(obsidian, "pageup", {ctrl = true}, {"cmd", "shift"}, "[")
+assertTarget(obsidian, "pagedown", {ctrl = true}, {"cmd", "shift"}, "]")
+assertTarget(obsidian, "return", {ctrl = true}, {"cmd"}, "return")
+assertTarget(obsidian, "return", {ctrl = true, alt = true}, {"cmd", "alt"}, "return")
+assertTarget(obsidian, "return", {ctrl = true, alt = true, shift = true}, {"cmd", "alt", "shift"}, "return")
+assertTarget(obsidian, "left", {ctrl = true, alt = true}, {"cmd", "alt"}, "left")
+assertTarget(obsidian, "right", {ctrl = true, alt = true}, {"cmd", "alt"}, "right")
+assertTarget(obsidian, "left", {ctrl = true}, {"alt"}, "left")
+assertTarget(obsidian, "right", {ctrl = true, shift = true}, {"alt", "shift"}, "right")
+assertTarget(obsidian, "delete", {ctrl = true}, {"alt"}, "delete")
+assertTarget(obsidian, "home", {ctrl = true}, {"cmd"}, "up")
+assertIgnored(obsidian, "tab", {ctrl = true})
+assertIgnored(obsidian, "tab", {ctrl = true, shift = true})
+assertIgnored(obsidian, "b", {cmd = true})
+assertIgnored(obsidian, "b", {ctrl = true, alt = true})
+assertIgnored(gui, "b", {ctrl = true})
 assertTarget(gui, "z", {ctrl = true, shift = true}, {"cmd", "shift"}, "z")
 assertTarget(gui, "y", {ctrl = true}, {"cmd", "shift"}, "z")
 assertTarget(gui, "left", {ctrl = true}, {"alt"}, "left")
@@ -211,6 +233,21 @@ focusedElement = codexInput
 assert(createdTaps[1].callback(copyEvent))
 assert(#sent == 3 and sent[3].key == "c")
 assertModifiers(sent[3].mods, {"cmd"})
+
+frontmostBundleID = obsidian
+local beforeObsidian = #sent
+for _, key in ipairs({"c", "v", "b", "i", "k"}) do
+  local shortcut = {
+    getFlags = function() return {ctrl = true} end,
+    getKeyCode = function() return key end,
+  }
+  assert(createdTaps[1].callback(shortcut))
+  assert(sent[#sent].key == key)
+  assertModifiers(sent[#sent].mods, {"cmd"})
+end
+assert(#sent == beforeObsidian + 5)
+assert(not createdTaps[1].callback(event))
+assert(#sent == beforeObsidian + 5, "Obsidian Quick switcher must receive physical Ctrl+P")
 
 remapper:stop()
 assert(not createdTaps[1].started and remapper.tap == nil)

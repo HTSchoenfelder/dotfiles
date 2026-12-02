@@ -81,7 +81,7 @@ assert(byID.spotify.bundleID == "com.google.Chrome.app.pjibgclleladliembfgfagdal
 assert(definitions.groups[1].key == "i" and definitions.groups[1].applications[2] == "meet")
 assert(definitions.groups[2].key == "u" and definitions.groups[2].applications[2] == "calendar")
 assert(byKey.j.sessionKind == "terminal" and byKey.k.sessionKind == "project")
-assert(byKey.c.bundleID == "com.microsoft.VSCode")
+assert(byKey.c == nil)
 
 local WindowNavigation = require("modules.window_navigation")
 local filtered
