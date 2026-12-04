@@ -31,6 +31,9 @@ trust_level = "trusted"
 [projects."/Users/schoenfeldeh/projects/temp/zmk-config"]
 trust_level = "trusted"
 
+[projects."/home/henrik/projects/dev/raspi-home"]
+trust_level = "trusted"
+
 [marketplaces.openai-bundled]
 source_type = "local"
 source = "/home/henrik/.codex/.tmp/bundled-marketplaces/openai-bundled"
