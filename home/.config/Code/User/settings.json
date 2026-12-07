@@ -285,12 +285,12 @@
     "azure-pipelines.yaml"
   ],
   "workbench.secondarySideBar.defaultVisibility": "hidden",
-  "workbench.sideBar.location": "right",
   "workbench.secondarySideBar.showLabels": false,
   "chat.titleBar.signIn.enabled": false,
   "workbench.browser.showInTitleBar": false,
   "window.commandCenter": false,
   "chat.titleBar.openInAgentsWindow.enabled": false,
   "terminal.integrated.initialHint": false,
-  "window.menuBarVisibility": "compact"
+  "window.menuBarVisibility": "compact",
+  "workbench.sideBar.location": "right"
 }

@@ -5,7 +5,7 @@ local catalog = require("shortcut_catalog")
 
 catalog.add("Media", "Media", "Media action")
 local runs = 0
-catalog.add("Windows", "Window", "Window action", function() runs = runs + 1 end)
+catalog.add("Windows", "Window", "Window action", function() runs = runs + 1 end, true)
 catalog.add("Applications", "Application", "Application action")
 
 local items = catalog.items()
@@ -24,7 +24,7 @@ catalog.chooserFactory = function()
 end
 hs = {timer = {doAfter = function(_, callback) pending = callback end}}
 catalog.show()
-assert(choices[2].text == "Window" and type(choices[2].action) == "function")
+assert(choices[2].text == "Window action" and choices[2].subText == "Window")
 selectChoice(choices[2])
 assert(runs == 0 and type(pending) == "function")
 pending()
@@ -40,12 +40,16 @@ hs.hotkey = {bind = function(modifiers, key, action)
   bindings[key] = action
   return {key = key}
 end}
-catalog.start({"alt", "ctrl", "cmd"}, catalog.chooserFactory)
-assert(bindings.p == catalog.show and bindings.r == nil)
+catalog.start({"alt", "ctrl", "cmd"}, catalog.chooserFactory, {
+  {description = "Unbound action", action = function() runs = runs + 10 end},
+})
+assert(bindings.p == catalog.show and bindings.r == catalog.showCommands)
 bindings.p()
-assert(#choices == 4)
-for _, choice in ipairs(choices) do
-  assert(choice.text ~= "MainMod + Shift + R")
-end
+assert(#choices == 6 and choices[6].text == "Unbound action" and choices[6].subText == nil)
+bindings.r()
+assert(#choices == 2 and choices[1].subText == "Window" and choices[2].text == "Unbound action")
+selectChoice(choices[2])
+pending()
+assert(runs == 11)
 
 print("Hammerspoon shortcut catalog tests passed")

@@ -80,6 +80,9 @@ stays in `configurations/<profile>/hardware.nix` and the chosen hostname in
 `system.stateVersion`; package and font selection stays in
 `packages.nix`. On macOS, `configuration.nix` owns nix-darwin settings and
 LaunchAgents, while `packages.nix` owns packages and fonts.
+Both systems provide the Azure CLI, Go, Helm, Kustomize and Just. The shared Zsh
+aliases `c` and `myip` copy through `wl-copy` on Linux and `pbcopy` on macOS.
+`code` selects the Default profile on both systems and adds Wayland flags on Linux.
 
 `system.stateVersion` records the NixOS release used for that host's first
 installation. It does not select package versions and does not advance when the
@@ -191,18 +194,17 @@ and bindings; sourcing `.zshrc` again does not remove them. VS Code's separate
 ## Development workflow
 
 Run `dev` from a project to open its Zellij session, or pass a directory with
-`dev <directory>`. On both desktops, `mainMod + J` switches to the last regular
-Zellij session or creates a shell session, and `mainMod + K` switches to the last
-development project. Both shortcuts reuse the same Kitty window and focus it
-once the session is ready, including when another app has focus. They start Kitty
-only when its window is closed. Held `F` and `S` have no effect on `J/K`.
-Closing the Kitty window detaches its client and leaves
-Zellij and the processes in its panes running. After the project session stops,
-the next open starts from `dev.kdl` with the current tools. Extra tabs and pane
-changes last for the lifetime of the project session.
+`dev <directory>`. On both desktops, Zellij shortcuts operate inside the
+focused terminal. Kitty opens the last available regular session or creates
+`terminal`. Closing the Kitty window detaches its client and leaves the pane
+processes running. Reopening a stopped project with `dev` or the project picker
+starts it from `dev.kdl`. Extra tabs and pane changes last for the lifetime of
+the project session.
 
-On an existing installation, apply the home Stow step and quit Kitty fully
-once before using the shortcuts. Zellij reattaches to the existing sessions.
+Both setup scripts link the home configuration with Stow. On an existing
+installation, run `stow --dir="$HOME/dotfiles" --target="$HOME" --no-folding home`
+and quit Kitty fully once to load its desktop socket. Zellij reattaches to the
+existing sessions.
 The NixOS rebuild switches the Yazi portal to the shared window.
 
 `Alt+P` searches known projects by name or path, including stopped projects.
@@ -313,8 +315,7 @@ and `S + App Key` compose those modifiers with that key; for example,
 
 | Shortcut | Action |
 | --- | --- |
-| `mainMod + J/K` | Switch to the regular Zellij session / last development project and focus Kitty |
-| `mainMod + L/;/O` | Fill the focused slot with Chrome / Obsidian / KeePassXC |
+| `mainMod + K/L/;/O` | Fill the focused slot with VS Code / Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Google Chat → Google Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Google Calendar / Calendar → Gmail; release `mainMod` to accept |
 | `mainMod + F + app key` | Choose an application instance for the focused slot |
@@ -334,7 +335,8 @@ and `S + App Key` compose those modifiers with that key; for example,
 | `mainMod + W` | Close the focused slot window and refill it from the non-slot MRU pool |
 | `mainMod + V` | Choose and paste a recent clipboard item |
 | `mainMod + R` | Toggle the native application launcher |
-| `mainMod + Shift + P` | Show the command palette with all shortcuts |
+| `mainMod + Shift + P` | Show all shortcuts and configured commands |
+| `mainMod + Shift + R` | Select and run a configured command |
 | `mainMod + Backslash` | Toggle the RØDECaster mute state |
 
 Application, window and comma selection use the same compact `hs.chooser`
@@ -344,18 +346,17 @@ directories. Green marks the active slot, including an empty display selected by
 `H`; other retained slots are Pink. Untracked windows have no frame. Both titles
 and frames can be disabled in `home/.hammerspoon/config.lua`.
 
-The macOS command palette includes every registered shortcut.
-`Reset window layout` runs directly through `mainMod + .`, then `R`, and appears
-with that shortcut in the palette. `mainMod + Shift + R` is currently unbound on
-macOS; `launcher-data/execute.txt` is Hyprland-only. Selecting a palette row runs
-its action. Comma Selection and media rows open their chooser so a window or
-player action can then be selected. Google app group rows open the same group
-chooser; `F` and `S` variants preserve instance selection and other-slot placement.
+The macOS palette shows the action first and its shortcut underneath. Both
+palettes include session and power actions, Sound settings, Spotify, RDP, OBS
+and notifications from `home/.hammerspoon/commands.lua`. The app launcher and
+layout reset also appear with their shortcuts. In the Google app groups and the
+Spotify row of the media chooser, held `F` selects an instance and held `S`
+targets the other slot.
 
-Clipboard history is kept in Hammerspoon memory and resets when Hammerspoon
-reloads. It retains text and image pasteboard data, ignores configured password
-manager bundle IDs and restores the selected item to the originating window with
-native `Command+V`.
+Hammerspoon retains the 100 most recent distinct clipboard items across reloads
+in `~/Library/Application Support/Hammerspoon/clipboard.sqlite3`. Selecting an
+entry restores its pasteboard formats and pastes into the originating window.
+Capture skips configured password managers and concealed or transient items.
 
 The application launcher also places an existing app window into the captured
 focused slot. A newly launched normal window follows the same active-display
@@ -381,9 +382,8 @@ MRU windows.
 `mainMod` = `Super + Ctrl + Alt`. Each display retains one or two slots.
 The native master layout owns geometry; navigation changes slot contents.
 VLC windows remain fully opaque despite the global window opacity settings.
-The left slot is the master. The right slot is the only stack window. Direct App
-Keys are `J` for the regular terminal session, `K` for the last development
-project, `L` for Chrome, `;` for Obsidian and `O` for KeePassXC.
+The left slot is the master. The right slot is the only stack window. Direct app
+keys are `K` for VS Code, `L` for Chrome, `;` for Obsidian and `O` for KeePassXC.
 Group App Keys use the same modifier-release selection lifecycle
 as Comma Selection and `Y`: `I` cycles Google Chat then Google Meet, while `U`
 cycles Gmail then Google Calendar. Shift starts each group from its second entry.
@@ -392,8 +392,7 @@ cycles Gmail then Google Calendar. Shift starts each group from its second entry
 
 | Shortcut | Action |
 | --- | --- |
-| `mainMod + J/K` | Switch to the regular Zellij session / last development project and focus Kitty |
-| `mainMod + L/;/O` | Fill the focused slot with Chrome / Obsidian / KeePassXC |
+| `mainMod + K/L/;/O` | Fill the focused slot with VS Code / Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Chat → Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Calendar / Calendar → Gmail; release `mainMod` to accept |
 | `mainMod + F + app key` | Choose an instance for the focused slot |
@@ -531,7 +530,6 @@ instead of Rofi.
 | `V` | Toggle a project Neovim tab |
 | `G` | Toggle a project Lazygit tab |
 | `J` | Toggle a project terminal tab |
-| `W` | Return to the Zellij tab |
 | `Y` | Show Spotify's current track |
 | `E` | Select and insert an emoji |
 | `R` | Reset the current window layout (macOS only) |
@@ -549,8 +547,8 @@ for Hammerspoon.
 
 Project tools use the absolute project path from the active VS Code title and
 reuse one tab per project and tool in the same Kitty window. Toggling the active
-tool returns to Zellij and keeps the tool running. Dot Mode actions consume the
-selected key press and run on release.
+tool returns to the previously active Kitty tab and keeps the tool running.
+Dot Mode actions consume the selected key press and run on release.
 
 The named Terminal and Parking workspaces remain present while empty. Their
 workspace rules are scoped to the configured primary display so Waybar does not
@@ -612,8 +610,10 @@ and appear as changes in the dotfiles repository.
 On Hyprland, `Ctrl + P/H/J/K/L` reaches the focused application unchanged. Chrome
 maps it to tab search, Back, previous tab, next tab and Forward. The macOS layer
 implements the same actions and translates the common Linux-shaped Chrome and
-system text shortcuts to their native macOS events. General GUI applications
-also receive `Ctrl+N/O/T` as their native `Command` actions. `Ctrl+P` and
+system text shortcuts to their native macOS events. In Chrome, `Ctrl+Click` opens
+a link in a background tab and `Ctrl+Shift+Click` opens it in the foreground.
+General GUI applications also receive `Ctrl+N/O/T` as their native `Command`
+actions. `Ctrl+P` and
 `Ctrl+Shift+P` remain application-owned; Chrome keeps its explicit `Ctrl+P` tab
 search rule. Chrome, Obsidian and KeePassXC keep their specific meanings. VS Code remains
 context-owned for commands, Monaco, Vim and its terminal, while native and webview text inputs

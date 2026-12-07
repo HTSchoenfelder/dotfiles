@@ -85,6 +85,8 @@ The active NixOS ownership is defined in `setup/nixos/desktop-integration.nix` a
 - There is no held `G` display modifier. Dot Mode `M` toggles 70:30/50:50 per display.
   Existing Dot Mode project-tool keys remain separate from navigation.
 - `F + App` chooses an instance and `F + comma` filters by the focused app.
+- On both desktops `mainMod + K` selects VS Code. Keep Zellij shortcuts inside
+  the terminal. `mainMod + J` and `mainMod + Shift + K` are unassigned.
 - During Comma Selection, Shift always means backward, never the other slot.
 - macOS chooses one full-screen slot, two 50:50 slots or two 70:30 slots through
   `mainMod + /` Comma Selection on the active display. It retains Dot Mode `M`,
@@ -95,7 +97,7 @@ The active NixOS ownership is defined in `setup/nixos/desktop-integration.nix` a
 - `mainMod + P` selects all windows; `mainMod + R` opens all applications.
   `mainMod + Shift + P` opens all defined shortcuts and configured commands,
   including commands without shortcuts. `mainMod + Shift + R` selects only
-  configured commands on Hyprland and is currently unbound on macOS.
+  configured commands on both platforms.
   macOS Dot Mode `R` resets the window layout directly and appears in the palette.
 - **Dot Mode** is the submap entered with `mainMod + period`.
 - **Terminal Workspace** is workspace 1 (``) on the primary display.

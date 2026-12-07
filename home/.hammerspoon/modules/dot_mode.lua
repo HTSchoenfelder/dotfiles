@@ -109,12 +109,12 @@ function DotMode:_captureScreen()
   self:_captureRectangle(self.activeScreen():fullFrame())
 end
 
-function DotMode:_bind(modifiers, key, callback, description)
+function DotMode:_bind(modifiers, key, callback, description, command)
   local action = self:_action(callback)
   self.modal:bind(modifiers, key, nil, action)
   local prefix = "MainMod + . → "
   local label = (#modifiers > 0 and "Shift + " or "") .. key:upper()
-  catalog.add("Dot mode", prefix .. label, description, action)
+  catalog.add("Dot mode", prefix .. label, description, action, command)
 end
 
 function DotMode:start()
@@ -130,12 +130,11 @@ function DotMode:start()
   self:_bind({}, "v", function() self.overlays:toggle("editor") end, "Toggle project Neovim")
   self:_bind({}, "g", function() self.overlays:toggle("git") end, "Toggle project Lazygit")
   self:_bind({}, "j", function() self.overlays:toggle("terminal") end, "Toggle project terminal")
-  self:_bind({}, "w", function() self.overlays:hideAll() end, "Return to Zellij")
   self:_bind({}, "y", self.showNowPlaying, "Show Spotify's current track")
   self:_bind({}, "e", function()
     self.textLauncher:open(self.emojiPath, textData.emoji)
   end, "Insert emoji")
-  self:_bind({}, "r", self.resetLayout, "Reset window layout")
+  self:_bind({}, "r", self.resetLayout, "Reset window layout", true)
   self:_bind({}, "t", function()
     self.textLauncher:open(self.snippetPath, textData.snippet)
   end, "Insert snippet")
@@ -144,7 +143,7 @@ function DotMode:start()
     function() self:exit() end)
 
   local recognized = {}
-  for _, key in ipairs({"q", "a", "z", "m", "v", "g", "j", "w", "y", "e", "r", "t", "escape"}) do
+  for _, key in ipairs({"q", "a", "z", "m", "v", "g", "j", "y", "e", "r", "t", "escape"}) do
     recognized[hs.keycodes.map[key]] = true
   end
   self.keyTap = hs.eventtap.new({hs.eventtap.event.types.keyDown}, function(event)

@@ -1,3 +1,4 @@
+local Store = require("modules.clipboard_store")
 local ClipboardHistory = {}
 ClipboardHistory.__index = ClipboardHistory
 
@@ -10,17 +11,6 @@ local function oneLine(value)
   return value
 end
 
-local function fingerprint(data)
-  local parts = {}
-  for kind, value in pairs(data or {}) do
-    if type(value) == "string" then
-      parts[#parts + 1] = kind .. ":" .. #value .. ":" .. value:sub(1, 64) .. value:sub(-64)
-    end
-  end
-  table.sort(parts)
-  return table.concat(parts, "\0")
-end
-
 function ClipboardHistory.new(options)
   options = options or {}
   local runtime = options.runtime or {}
@@ -28,7 +18,8 @@ function ClipboardHistory.new(options)
     chooserFactory = assert(options.chooserFactory),
     excludedBundleIDs = options.excludedBundleIDs or {},
     maxEntries = options.maxEntries or 100,
-    entries = {},
+    directory = options.directory,
+    store = options.store,
     frontmostApplication = runtime.frontmostApplication or hs.application.frontmostApplication,
     focusedWindow = runtime.focusedWindow or hs.window.focusedWindow,
     keyStroke = runtime.keyStroke or hs.eventtap.keyStroke,
@@ -48,43 +39,42 @@ function ClipboardHistory:_capture()
 
   local data = self.readAllData()
   if not data or not next(data) then return end
-  local signature = fingerprint(data)
-  if signature == "" then return end
+  if data["org.nspasteboard.ConcealedType"] or data["org.nspasteboard.TransientType"]
+      or self.excludedBundleIDs[data["org.nspasteboard.source"]] then return end
   local text = self.readString()
   local image = not text and self.readImage() or nil
   local label = text and oneLine(text) or (image and "Image" or "Clipboard item")
   if label == "" then label = "Empty text" end
 
-  for index, entry in ipairs(self.entries) do
-    if entry.signature == signature then table.remove(self.entries, index); break end
-  end
-  table.insert(self.entries, 1, {
-    data = data,
-    image = image,
-    label = label,
-    signature = signature,
-  })
-  while #self.entries > self.maxEntries do table.remove(self.entries) end
+  self.store:put(data, label, image)
 end
 
 function ClipboardHistory:open()
-  if #self.entries == 0 then return end
+  if not self.store then return end
+  local choices = self.store:choices()
+  if #choices == 0 then return end
   local origin = self.focusedWindow()
-  local choices = {}
-  for _, entry in ipairs(self.entries) do
-    choices[#choices + 1] = {text = entry.label, image = entry.image, entry = entry}
-  end
   local chooser = self.chooserFactory()
   chooser:show(choices, function(selected)
     if not selected then return end
-    if origin then origin:focus() end
-    self.writeAllData(selected.entry.data)
-    self.doAfter(0.08, function() self.keyStroke({"cmd"}, "v", 0) end)
+    local data = self.store:read(selected.id)
+    if data and self.writeAllData(data) then
+      if origin then origin:focus() end
+      self.doAfter(0.08, function() self.keyStroke({"cmd"}, "v", 0) end)
+    end
   end, origin and origin:screen())
 end
 
 function ClipboardHistory:start()
-  self:_capture()
+  if not self.store then
+    local ok, store = pcall(Store.open, self.directory, self.maxEntries)
+    if not ok then
+      hs.printf("Could not open clipboard history: %s", store)
+      return self
+    end
+    self.store = store
+  end
+  -- The owner of a pasteboard item copied before startup is unknown.
   self.watcher = self.watcherNew(function() self:_capture() end)
   return self
 end

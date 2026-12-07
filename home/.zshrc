@@ -14,13 +14,21 @@ alias ll='eza -algF --icons --group-directories-first'
 alias l='eza -alF --no-user --icons --group-directories-first'
 
 alias x='exec zsh'
-alias lsdev='lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINT'
 alias cd='z'
 alias cdc='cd'
-alias c='wl-copy'
-alias myip="curl -s ifconfig.io | tee >(wl-copy)"
+if [[ "$OSTYPE" == darwin* ]]; then
+  alias c='pbcopy'
+  alias lsdev='diskutil list'
+else
+  alias c='wl-copy'
+  alias lsdev='lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINT'
+fi
+alias myip='curl -s ifconfig.io | tee >(c)'
 
-alias code='code --profile Default --enable-features=WebRTCPipeWireCapturer --ozone-platform-hint=wayland'
+alias code='code --profile Default'
+if [[ "$OSTYPE" == linux* ]]; then
+  alias code="${aliases[code]} --enable-features=WebRTCPipeWireCapturer --ozone-platform-hint=wayland"
+fi
 alias proj='cd ~/projects'
 alias lg='lazygit'
 alias dot='cd ~/dotfiles/'

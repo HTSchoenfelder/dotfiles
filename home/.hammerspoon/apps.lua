@@ -1,5 +1,11 @@
 local applications = {
   {
+    key = "k",
+    name = "Code",
+    bundleID = "com.microsoft.VSCode",
+    newWindowShortcut = {modifiers = {"cmd", "shift"}, key = "n"},
+  },
+  {
     key = "l",
     name = "Google Chrome",
     bundleID = "com.google.Chrome",

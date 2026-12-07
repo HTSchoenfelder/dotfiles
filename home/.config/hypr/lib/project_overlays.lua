@@ -36,7 +36,6 @@ function project_overlays.new(settings, launcher, focus_terminal)
             focus_terminal()
             process.spawn(arguments)
         end,
-        hide_all = function() process.spawn({ launcher, "session" }) end,
     }
 end
 

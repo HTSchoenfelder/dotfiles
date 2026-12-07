@@ -77,19 +77,15 @@ the running sessions.
 
 ## Navigation
 
-On NixOS and macOS, `mainMod + J` switches to the last regular Zellij session or
-creates `terminal` when needed. `mainMod + K` switches to the last development
-project and starts it from `dev.kdl` if its session stopped. Both shortcuts
-switch the client in the same Kitty window and focus the window after the
-session changes. If the last project directory is unavailable,
-the shortcut looks for another project with a listed session. Run `dev` in a
-project to create its first development session. The home Stow step installs
-the shared session helper alongside the Zellij configuration.
+On NixOS and macOS, start Kitty to attach to the last available regular Zellij
+session or create `terminal`. Run `dev` in a project to create its first
+development session. Inside Zellij, `Alt+P` reopens a known project and
+`Alt+Shift+S` opens the Session Manager.
 
-Closing the Kitty window detaches the client. The Zellij server keeps its panes running,
-and the shortcut can reattach in a new Kitty window. The project registry keeps
-paths available after a reboot, when stopped projects disappear from
-`zellij list-sessions`.
+Closing the Kitty window detaches the client and keeps the panes running. The
+project registry keeps paths available after a reboot, when stopped projects
+disappear from `zellij list-sessions`. Selecting a stopped project in the picker
+opens it with the standard `dev.kdl` layout.
 
 | Shortcut | Action |
 | --- | --- |

@@ -7,6 +7,16 @@ local sent = {}
 local createdTaps = {}
 local frontmostBundleID = "com.google.Chrome"
 local focusedElement
+local clickedBundleID
+local eventTypes = {keyDown = 1, leftMouseDown = 2, leftMouseDragged = 3, leftMouseUp = 4}
+
+local function keyEvent(key)
+  return {
+    getType = function() return eventTypes.keyDown end,
+    getFlags = function() return {ctrl = true} end,
+    getKeyCode = function() return key end,
+  }
+end
 
 local function axElement(attributes, parent)
   return {
@@ -42,7 +52,8 @@ local remapper = KeyRemapper.new({
     return {bundleID = function() return frontmostBundleID end}
   end,
   focusedUIElement = function() return focusedElement end,
-  keyDownType = "keyDown",
+  eventTypes = eventTypes,
+  applicationAt = function() return {bundleID = function() return clickedBundleID end} end,
   keyName = function(keyCode) return keyCode end,
   send = function(mods, key)
     table.insert(sent, {mods = mods, key = key})
@@ -193,10 +204,7 @@ remapper:start()
 remapper:start()
 assert(#createdTaps == 1 and createdTaps[1].started, "start must be idempotent")
 
-local event = {
-  getFlags = function() return {ctrl = true} end,
-  getKeyCode = function() return "p" end,
-}
+local event = keyEvent("p")
 assert(createdTaps[1].callback(event))
 assert(#sent == 1)
 assert(sent[1].key == "a")
@@ -204,10 +212,7 @@ assertModifiers(sent[1].mods, {"cmd", "shift"})
 
 frontmostBundleID = vscode
 focusedElement = codexInput
-local wordLeftEvent = {
-  getFlags = function() return {ctrl = true} end,
-  getKeyCode = function() return "left" end,
-}
+local wordLeftEvent = keyEvent("left")
 assert(createdTaps[1].callback(wordLeftEvent))
 assert(#sent == 2 and sent[2].key == "left")
 assertModifiers(sent[2].mods, {"alt"})
@@ -220,10 +225,7 @@ focusedElement = terminalInput
 assert(not createdTaps[1].callback(wordLeftEvent))
 assert(#sent == 2, "terminal navigation must remain shell-owned")
 
-local copyEvent = {
-  getFlags = function() return {ctrl = true} end,
-  getKeyCode = function() return "c" end,
-}
+local copyEvent = keyEvent("c")
 for _, element in ipairs({editorInput, terminalInput}) do
   focusedElement = element
   assert(not createdTaps[1].callback(copyEvent))
@@ -237,10 +239,7 @@ assertModifiers(sent[3].mods, {"cmd"})
 frontmostBundleID = obsidian
 local beforeObsidian = #sent
 for _, key in ipairs({"c", "v", "b", "i", "k"}) do
-  local shortcut = {
-    getFlags = function() return {ctrl = true} end,
-    getKeyCode = function() return key end,
-  }
+  local shortcut = keyEvent(key)
   assert(createdTaps[1].callback(shortcut))
   assert(sent[#sent].key == key)
   assertModifiers(sent[#sent].mods, {"cmd"})
@@ -248,6 +247,30 @@ end
 assert(#sent == beforeObsidian + 5)
 assert(not createdTaps[1].callback(event))
 assert(#sent == beforeObsidian + 5, "Obsidian Quick switcher must receive physical Ctrl+P")
+
+local function mouseEvent(kind, flags)
+  local rewritten
+  assert(not createdTaps[1].callback({
+    getType = function() return eventTypes[kind] end,
+    location = function() return {x = 10, y = 20} end,
+    getFlags = function() return flags end,
+    setFlags = function(_, value) rewritten = value end,
+  }))
+  return rewritten
+end
+
+clickedBundleID = chrome
+local down = mouseEvent("leftMouseDown", {ctrl = true, shift = true})
+assert(down.cmd and down.shift and not down.ctrl)
+clickedBundleID = gui
+assert(mouseEvent("leftMouseDragged", {ctrl = true}).cmd)
+assert(mouseEvent("leftMouseUp", {ctrl = true}).cmd)
+frontmostBundleID = chrome
+assert(mouseEvent("leftMouseDown", {ctrl = true}) == nil)
+assert(mouseEvent("leftMouseUp", {ctrl = true}) == nil)
+clickedBundleID = chrome
+assert(mouseEvent("leftMouseDown", {}) == nil)
+assert(mouseEvent("leftMouseDown", {ctrl = true, alt = true, cmd = true}) == nil)
 
 remapper:stop()
 assert(not createdTaps[1].started and remapper.tap == nil)

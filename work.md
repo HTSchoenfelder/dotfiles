@@ -8,12 +8,6 @@ when Henrik explicitly requests it. The test procedure can be run when requested
 
 ### macOS keyboard parity
 
-#### Decide Chrome `Ctrl+Click` ownership
-
-The current Hammerspoon event tap handles key-down events, not mouse clicks.
-Decide whether `Ctrl+Click` belongs in Hammerspoon or a separately designed
-physical-input layer.
-
 #### Verify application input boundaries
 
 Add a manual verification matrix for native Cocoa inputs, Chrome page and address
@@ -50,11 +44,20 @@ cd ~/dotfiles
 (
   set -e
   /bin/sh -n home/.local/bin/dev
+  /bin/sh -n home/.local/bin/kitty-desktop
   find home/.hammerspoon -name '*.lua' -exec luac -p {} +
   for test in tests/hammerspoon_*_test.lua; do
     lua "$test"
   done
 )
+```
+
+With Hammerspoon running, check the loaded shortcut catalog and test clipboard
+persistence with a disposable database.
+
+```sh
+hs -c 'dofile(os.getenv("HOME") .. "/dotfiles/tests/hammerspoon_navigation_test.lua")'
+hs -c 'dofile(os.getenv("HOME") .. "/dotfiles/tests/hammerspoon_clipboard_history_test.lua")'
 ```
 
 ### Live checks
@@ -99,7 +102,8 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    row. Confirm that both commands run and that canceling the catalog performs
    no action. Confirm that `Reset window layout` appears with `MainMod + . → R`
    and runs directly. Check that Dot Mode `R` resets the layout without another
-   chooser and `mainMod + Shift + R` opens no Hammerspoon surface.
+   chooser. `mainMod + Shift + R` lists configured commands. Run `Notify Hallo`
+   from both palettes and confirm each selection produces one notification.
    `mainMod + R` still lists applications and `mainMod + P` still lists windows.
 7. Use `mainMod + I` and `mainMod + U` to cycle Chat/Meet and Gmail/Calendar.
    Shift starts at Meet or Calendar, and release of `mainMod` accepts the current
@@ -109,19 +113,22 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    Start playback in the Spotify Chrome PWA, focus another app, select each
    player action and release all `mainMod` modifiers. The chooser closes and
    macOS delivers the matching media key to the active player. The Spotify
-   entry activates the installed PWA in the selected slot. Check that Now
-   Playing and Dot Mode `Y` briefly show its track and artist while focus
+   entry activates the installed PWA in the selected slot. Open `Y` with `F`
+   and `S` held, release them while cycling, and choose Spotify. The instance
+   chooser must target the other slot and retain focus on the original side.
+   Check that Now Playing and Dot Mode `Y` briefly show its track and artist while focus
    stays in the other app. Check that Shift starts on Now Playing and cycles
    backwards. Cancel once to verify that canceling sends no media action.
 8. Copy two text values and an image outside a password manager. Press
    `mainMod + V`, filter the chooser and select each older item in turn. The
    chooser closes, the original window regains focus and the selected text or
    image is pasted. Copy a value in KeePassXC and confirm it does not appear.
-   Reload Hammerspoon and confirm that the clipboard history is empty apart from
-   the pasteboard item current at reload time.
+   Reload Hammerspoon and confirm that the text and image still paste and the
+   excluded item stays absent.
 9. In TextEdit, check `Ctrl+N/O/P` for New/Open/Print. In Chrome, check that
-   `Ctrl+P` still searches tabs and `Ctrl+T` opens a tab. In VS Code, test
-   `Ctrl+A/C/X/V/Z/Y` in Quick Open/search inputs and extension
+   `Ctrl+P` still searches tabs and `Ctrl+T` opens a tab. `Ctrl+Click` on a link
+   opens a background tab and `Ctrl+Shift+Click` activates the new tab. In VS
+   Code, test `Ctrl+A/C/X/V/Z/Y` in Quick Open/search inputs and extension
    webview inputs such as Codex Chat using disposable text. Repeat the VS Code
    checks on NixOS: the shared bindings use the same keys and context boundaries
    on both platforms, including actions that match Linux defaults. Verify
@@ -153,16 +160,14 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    tab, put Lazygit before Code and zoom the editor. Press `Ctrl+.`, then
    `R` and check that Code, Yazi and Lazygit are back in order, the split
    and stack are restored, and the moved tools retain their running state.
-   Focus another app and use `mainMod + J` and `mainMod + K` to switch between a
-   disposable regular session and development session. Verify that both shortcuts
-   focus the same Kitty window after switching. Check the same flow from a Kitty
-   tool tab. Close the Kitty window and verify that either shortcut reattaches
-   to the same pane IDs. Add an extra tab in the
-   disposable project, quit its Zellij session, then press `mainMod + K`.
-   Confirm that the standard tabs open and the tools start immediately.
-   Quit it once more and open it from `Alt+P` in the regular session.
-   Open VS Code through `mainMod + R` and select an existing instance through
-   `mainMod + P`.
+   Focus Finder and press `mainMod + J` and `mainMod + Shift + K`. Finder should
+   keep focus and Kitty should keep its session. In Kitty, switch projects with
+   `Alt+P` and open the Session Manager with `Alt+Shift+S`. Reopen a stopped
+   project from the picker and confirm that the standard tools start.
+   With a regular shell tab active in Kitty, open a project tool from VS Code.
+   Toggle the same tool again and confirm that Kitty returns to that shell tab.
+   Open VS Code through `mainMod + R`, focus another app and press `mainMod + K`.
+   Verify that VS Code regains focus and `mainMod + F + K` offers its windows.
 10. In KeePassXC, use a disposable database with dummy credentials and TOTP.
     Check `Ctrl+B/C/U/T/Y` (username/password/URL/TOTP/password plus TOTP),
     `Ctrl+Shift+B/C/T` (visibility/show TOTP), `Ctrl+F`, new/edit/clone entry,

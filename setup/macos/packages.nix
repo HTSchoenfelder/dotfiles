@@ -24,6 +24,11 @@
     resvg
     imagemagick
     kubectl
+    kubernetes-helm
+    kustomize
+    pkgsStable.azure-cli
+    go
+    just
     pkgsStable.direnv
     terraform
     zellij
@@ -74,6 +79,7 @@
     utm
     vscode
     chatgpt
+    spotify-player
     # keepassxc
     # spotify
   ];

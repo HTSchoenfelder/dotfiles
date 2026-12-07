@@ -21,7 +21,7 @@ local launcher = Launcher.new({
 })
 launcher:start()
 shortcuts.start(services)
-shortcutCatalog.start(config.hyper, services.chooserFactory)
+shortcutCatalog.start(config.hyper, services.chooserFactory, require("commands"))
 
 local function reloadConfig(files)
   for _, file in ipairs(files) do

@@ -126,7 +126,12 @@ function KeyRemapper.new(options, runtime)
       local systemElement = hs.axuielement.systemWideElement()
       return systemElement and systemElement:attributeValue("AXFocusedUIElement")
     end,
-    keyDownType = runtime.keyDownType or hs.eventtap.event.types.keyDown,
+    eventTypes = runtime.eventTypes or hs.eventtap.event.types,
+    applicationAt = runtime.applicationAt or function(point)
+      local element = hs.axuielement.systemElementAtPosition(point)
+      local pid = element and element:pid()
+      return pid and hs.application.applicationForPID(pid)
+    end,
     keyName = runtime.keyName or function(keyCode)
       return hs.keycodes.map[keyCode]
     end,
@@ -325,6 +330,24 @@ function KeyRemapper:translate(bundleID, key, flags, context)
 end
 
 function KeyRemapper:_handle(event)
+  local eventType = event:getType()
+  if eventType ~= self.eventTypes.keyDown then
+    local flags = event:getFlags()
+    if eventType == self.eventTypes.leftMouseDown then
+      self.chromeClick = false
+      if flags.ctrl and not flags.cmd and not flags.alt then
+        local target = self.applicationAt(event:location())
+        self.chromeClick = target and target:bundleID() == self.chromeBundleID
+      end
+    end
+    if self.chromeClick and flags.ctrl then
+      flags.ctrl, flags.cmd = nil, true
+      event:setFlags(flags)
+    end
+    if eventType == self.eventTypes.leftMouseUp then self.chromeClick = false end
+    return false
+  end
+
   local application = self.frontmostApplication()
   if not application then
     return false
@@ -353,7 +376,9 @@ function KeyRemapper:start()
     return self
   end
 
-  self.tap = self.eventtapNew({self.keyDownType}, function(event)
+  local types = self.eventTypes
+  local events = {types.keyDown, types.leftMouseDown, types.leftMouseDragged, types.leftMouseUp}
+  self.tap = self.eventtapNew(events, function(event)
     return self:_handle(event)
   end)
   self.tap:start()
@@ -367,6 +392,7 @@ function KeyRemapper:stop()
 
   self.tap:stop()
   self.tap = nil
+  self.chromeClick = false
 end
 
 return KeyRemapper

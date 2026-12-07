@@ -45,3 +45,5 @@ mkdir -p "$HOME/projects/dev"
 mkdir -p "$HOME/projects/temp"
 mkdir -p "$HOME/projects/work"
 mkdir -p "$HOME/screenshots"
+
+/run/current-system/sw/bin/stow --dir="$script_directory/../.." --target="$HOME" --no-folding home

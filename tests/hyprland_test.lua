@@ -50,11 +50,10 @@ end)
 test("selecting a visible instance leaves its source display vacant", function(session)
     session.monitors[2].enabled = true
     local browser = session.add("google-chrome", 1, 0)
-    local kitty = session.add("kitty", 2, 1)
-    kitty.title = "test-terminal | Shell"
+    local code = session.add("code", 2, 1)
     session.focus(browser)
-    session.press(modifier .. "J"); session.flush()
-    assert(session.focused == kitty and kitty.workspace.id == 1)
+    session.press(modifier .. "K"); session.flush()
+    assert(session.focused == code and code.workspace.id == 1)
     assert(browser.workspace.id == 10 and #session.orders["2"] == 0)
 end)
 
@@ -64,49 +63,38 @@ test("app selection does not refill a remembered vacancy on another display", fu
     session.focus(remote)
     session.close_window(remote); session.flush()
     local browser = session.add("google-chrome", 1, 0)
-    local kitty = session.add("kitty", 10, 1)
-    kitty.title = "test-terminal | Shell"
+    local code = session.add("code", 10, 1)
     session.focus(browser)
-    session.press(modifier .. "J"); session.flush()
-    assert(session.focused == kitty and kitty.workspace.id == 1)
+    session.press(modifier .. "K"); session.flush()
+    assert(session.focused == code and code.workspace.id == 1)
     assert(browser.workspace.id == 10 and #session.orders["2"] == 0)
 end)
 
-test("J and K switch the same unfocused Kitty window and wait for the session title", function(session)
+test("K focuses VS Code and J and Shift+K have no desktop binding", function(session)
+    local browser = session.add("google-chrome", 1, 0)
+    local code = session.add("code", 10, 1)
+    session.focus(browser)
+    session.press(modifier .. "K")
+    assert(session.focused == code and code.workspace.id == 1 and #session.commands == 0)
+    assert(not session.bindings[modifier .. "J"] and not session.bindings[modifier .. "SHIFT + K"])
+end)
+
+test("workspace reset waits for Kitty to switch from a project to the regular session", function(session)
     local record = assert(io.open(project_registry .. "/test-project", "w"))
     record:write(project_path, "\n")
     record:close()
     local kitty = session.add("kitty", 10, 0)
-    kitty.title = "test-terminal | Shell"
+    kitty.title = "test-project | Neovim"
     local browser = session.add("google-chrome", 1, 0)
     session.focus(browser)
-    session.press(modifier .. "K")
+    session.press(modifier .. "SHIFT + R")
+    session.choose(picker_index(session, "reset workspaces"))
+    local command = session.commands[#session.commands].arguments
+    assert(command[2] == "switch" and command[3] == "terminal")
     assert(session.focused == browser)
-    assert(session.commands[1].arguments[2] == "switch" and session.commands[1].arguments[3] == "project")
-    session.press(modifier .. "K")
-    kitty.title = "test-project | Neovim"
-    session.flush(100)
-    assert(session.focused == kitty and #session.commands == 1)
-
-    session.press(modifier .. "J")
-    assert(session.commands[2].arguments[2] == "switch" and session.commands[2].arguments[3] == "terminal")
-    kitty.title = "test-terminal"
+    kitty.title = "test-terminal | Shell"
     session.flush(100)
     assert(session.focused == kitty and kitty.workspace.id == 1)
-    session.close_window(kitty)
-    session.flush()
-    session.press(modifier .. "J")
-    session.press(modifier .. "K")
-    assert(#session.commands == 3 and session.commands[3].arguments[2] == "start")
-    local reopened = session.add("kitty", 1, 0)
-    reopened.title = "test-terminal"
-    session.emit("window.open_early", reopened)
-    session.emit("window.open", reopened)
-    session.flush(100)
-    assert(#session.commands == 4 and session.commands[4].arguments[2] == "switch")
-    reopened.title = "test-project | Codex"
-    session.flush(100)
-    assert(session.focused == reopened and #session.commands == 4)
 end)
 
 test("S app creates a second slot and retains the first slot focus", function(session)
@@ -1073,8 +1061,7 @@ test("V starts the isolated clipboard history picker", function(session)
 end)
 
 test("Shift P opens an actionable catalog with descriptions and right-aligned shortcuts", function(session)
-    local kitty = session.add("kitty", 10)
-    kitty.title = "test-terminal | Shell"
+    local code = session.add("code", 10)
     session.press(modifier .. "SHIFT + P")
     local request = assert(session.picker_request())
     local rows = assert(io.open(request.path))
@@ -1082,7 +1069,9 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
     rows:close()
     local arguments = table.concat(session.commands[#session.commands].arguments, " ")
 
-    assert(labels:find("Switch to terminal session", 1, true))
+    assert(not labels:find("Switch to terminal session", 1, true))
+    assert(not labels:find("Switch to last development project", 1, true))
+    assert(not labels:find("Return to Zellij", 1, true))
     assert(arguments:find("window { width: calc(70% min 100ch); }", 1, true))
     assert(labels:find("Show command palette", 1, true))
     for _, command in ipairs(require("lib.command_launcher").items(
@@ -1106,7 +1095,7 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
     assert(not labels:find("MainMod + . → R", 1, true))
     assert(labels:find("Capture region", 1, true))
     assert(labels:find("Raise volume", 1, true))
-    assert(labels:find("Switch to terminal session%s+MainMod %+ J\n"))
+    assert(labels:find("Fill focused slot with VS Code%s+MainMod %+ K\n"))
     assert(labels:find("Raise volume%s+XF86AudioRaiseVolume\n"))
     assert(not labels:find("catchall", 1, true))
     local row_width
@@ -1120,8 +1109,8 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
         assert(type(entry.action) == "function", "Missing catalog action: " .. entry.shortcut)
     end
 
-    session.choose(picker_index(session, labels:match("([^\n]*Switch to terminal session[^\n]*)")))
-    assert(session.focused == kitty and kitty.workspace.id == 1)
+    session.choose(picker_index(session, labels:match("([^\n]*Fill focused slot with VS Code[^\n]*)")))
+    assert(session.focused == code and code.workspace.id == 1)
 end)
 
 test("command palette runs a shell command directly after Rofi closes", function(session)
@@ -1221,10 +1210,7 @@ test("Dot Mode opens project tools as tabs in the existing Kitty window", functi
         assert(arguments[2] == "project" and arguments[4] == project_path and arguments[5] == expected[2])
         assert(arguments[6] == expected[3])
     end
-    session.press(modifier .. "period")
-    session.press("W")
-    assert(session.commands[#session.commands].arguments[2] == "session")
-    assert(session.focused == kitty and session.submap == "reset")
+    assert(not session.bindings["dot:W"] and not session.bindings["dot:W:release"])
 end)
 
 os.getenv = getenv

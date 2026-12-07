@@ -148,16 +148,12 @@ application's windows instead of inventorying every desktop window. Repeating an
 action skips native focus and frame calls when both already match the requested
 slot, avoiding redundant Accessibility redraws.
 
-`MainMod + J` switches to the regular Zellij session and `MainMod + K` switches to
-the last development project in the same Kitty window. Hammerspoon waits for the
-new title before placing and focusing the window, and uses the shared launcher
-only when no Kitty window exists.
-The helper recreates stopped project sessions from `dev.kdl` using the project
-registry. Use the application launcher (`MainMod + R`) to open VS Code or the
-window chooser (`MainMod + P`) to select an existing window.
+`MainMod + K` focuses the most recently used VS Code window or opens one when
+needed. Held `F` opens instance selection and `S` targets the other slot.
+Zellij handles session and project selection inside the focused terminal.
 
-Project tools open in tabs in the same Kitty window. Toggling the active tool or
-pressing Dot Mode `W` returns to the Zellij tab and keeps the tool running.
+Project tools open in tabs in the same Kitty window. Toggling the active tool
+returns to the previously active Kitty tab and keeps the tool running.
 
 Dot Mode dismisses its notice and starts capture on release of `Q`, `A` or `Z`.
 `Q` opens the native region crosshair, with `Escape` to cancel. `A` captures the
@@ -173,16 +169,19 @@ posts a preview in Notification Center. This matches the Hyprshot sequence.
 `hs.chooser` is the shared native selection surface for applications, windows,
 instances, Spotify plus its player actions, emoji, snippets, commands and the
 command palette. `MainMod + P` selects from all windows, `MainMod + R` opens
-applications, and `MainMod + Shift + P` shows every registered shortcut.
-`Reset window layout` runs directly through Dot Mode `R` and appears with
-`MainMod + . → R` in the palette. `MainMod + Shift + R` is currently unbound;
-Hyprland's `launcher-data/execute.txt` is not used on macOS.
-Selecting a palette row runs its registered action; choosing a
-Comma Selection or media row opens its normal chooser for the final selection.
+applications, and `MainMod + Shift + P` shows every shortcut and configured
+command. `MainMod + Shift + R` lists the configured commands. These open the
+native application launcher and Sound settings, control the session and power,
+launch Windows App for RDP, start OBS and open the Spotify player in Kitty.
+`Reset window layout` appears in both palettes with its Dot Mode `R` shortcut.
+Commands without a shortcut appear by name. Choosing a Comma Selection or media
+row opens its normal chooser for the final selection.
 The launcher places an existing application window in the captured focused slot;
 new native windows are assigned from window-created events.
 Player actions send native macOS media-key press/release pairs to the active
 player. The Spotify launcher targets the installed Chrome PWA by bundle ID.
+Opening the media chooser captures held `F` for instance selection and `S` for
+the other slot. Repeating `Y` or reversing with Shift retains that choice.
 The `Y` chooser follows the Hyprland order of Play/Pause, Spotify, Next,
 Previous and Now Playing. Shift starts at Now Playing and reverses the order.
 Now Playing and Dot Mode `Y` read the running Spotify PWA's accessible web
@@ -210,6 +209,9 @@ assumed state after a Hammerspoon or device restart until the next interaction.
 - `modules/layout_borders.lua` renders event-driven Catppuccin slot frames without
   participating in layout decisions.
 - Application and window navigation share the compact chooser and request gate.
+- `modules/clipboard_history.lua` filters pasteboard changes and pastes the
+  selected entry. `modules/clipboard_store.lua` retains up to 100 distinct
+  entries in `~/Library/Application Support/Hammerspoon/clipboard.sqlite3`.
 - `modules/media_controls.lua` applies the same selection lifecycle to Spotify.
 - `modules/rodecaster.lua` owns MIDI discovery and reconnection, mute-button
   state commands, physical button events, persisted assumed state and its feedback
@@ -231,8 +233,8 @@ assumed state after a Hammerspoon or device restart until the next interaction.
 - Hyprland Dot Mode can toggle physical displays. macOS Accessibility cannot, so
   Dot Mode has no `B` action.
 - macOS has no extra Dot Mode window movement or fullscreen actions.
-- Hammerspoon state lives in Lua memory and is rebuilt after reload; Hyprland
-  preserves its slot vacancies across config reloads within one compositor session.
+- Hammerspoon rebuilds slot state and the active display after a reload.
+  Hyprland preserves slot vacancies across config reloads in the same session.
 
 VS Code project tools require a path-bearing title such as
 `~/dotfiles | Code`. Non-path titles are rejected rather than guessed.

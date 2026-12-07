@@ -153,7 +153,7 @@ case "${1:-}" in
         shift 3
         wait_for_kitty
         if remote ls --match "$active_match and title:^$title\$" >/dev/null 2>&1; then
-            focus_session
+            remote action --match "$active_match" "goto_tab -1"
         else
             remote focus-window --match "$active_match"
             remote launch --type tab --title "$title" --tab-title "${1##*/}" \

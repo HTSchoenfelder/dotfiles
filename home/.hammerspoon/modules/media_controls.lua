@@ -38,6 +38,7 @@ function MediaControls.new(options)
   options = options or {}
   return setmetatable({
     commaSelection = assert(options.commaSelection, "Comma Selection is required"),
+    gate = assert(options.gate, "Request gate is required"),
     openSpotify = assert(options.openSpotify, "Spotify opener is required"),
     spotifyBundleID = assert(options.spotifyBundleID, "Spotify bundle ID is required"),
     sendMediaKey = options.sendMediaKey or sendMediaKey,
@@ -63,18 +64,29 @@ function MediaControls:showNowPlaying()
   end, {count = 1, depth = 12})
 end
 
-function MediaControls:execute(action)
+function MediaControls:execute(action, filtered, mode)
   if not action then return end
-  if action.open then self.openSpotify(); return end
+  if action.open then self.openSpotify(mode, filtered); return end
   if action.notify then self:showNowPlaying(); return end
   if action.mediaKey then self.sendMediaKey(action.mediaKey) end
 end
 
-function MediaControls:cycle(direction)
+function MediaControls:cycle(direction, filtered, mode, screen)
+  local session = self.commaSelection.session
+  if session and session.kind == "media" then
+    self.commaSelection:cycle("media", direction)
+    return
+  end
+  local generation = self.gate:next()
   self.commaSelection:cycle("media", direction, {
     currentID = direction > 0 and actions[#actions].id or actions[1].id,
+    screen = screen,
     load = function(done) done(actions) end,
-    onSelect = function(action) self:execute(action) end,
+    onSelect = function(action)
+      hs.timer.doAfter(0, function()
+        if self.gate:isCurrent(generation) then self:execute(action, filtered, mode) end
+      end)
+    end,
   })
 end
 

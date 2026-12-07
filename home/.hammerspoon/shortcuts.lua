@@ -13,6 +13,7 @@ local shortcuts = {}
 function shortcuts.start(services)
   local clipboardHistory = ClipboardHistory.new({
     chooserFactory = services.chooserFactory,
+    directory = os.getenv("HOME") .. "/Library/Application Support/Hammerspoon",
     excludedBundleIDs = config.clipboardHistory.excludedBundleIDs,
     maxEntries = config.clipboardHistory.maxEntries,
   }):start()
@@ -38,20 +39,13 @@ function shortcuts.start(services)
   assert(spotify, "Spotify application must be configured")
   local mediaControls = MediaControls.new({
     commaSelection = services.commaSelection,
-    openSpotify = function() services.applications:activate(spotify, "focused", false) end,
+    gate = services.gate,
+    openSpotify = function(mode, filtered) services.applications:activate(spotify, mode, filtered) end,
     spotifyBundleID = spotify.bundleID,
   })
-  hs.hotkey.bind(config.hyper, "y", function() mediaControls:cycle(1) end, nil,
-    function() mediaControls:cycle(1) end)
-  local shiftedHyper = {}
-  for _, modifier in ipairs(config.hyper) do shiftedHyper[#shiftedHyper + 1] = modifier end
-  shiftedHyper[#shiftedHyper + 1] = "shift"
-  hs.hotkey.bind(shiftedHyper, "y", function() mediaControls:cycle(-1) end, nil,
-    function() mediaControls:cycle(-1) end)
-  catalog.add("Media", "MainMod + Y", "Cycle Spotify and player actions",
-    function() mediaControls:cycle(1) end)
-  catalog.add("Media", "MainMod + Shift + Y", "Cycle Spotify and player actions backwards",
-    function() mediaControls:cycle(-1) end)
+  services.bindApplicationCycle("y", "Media", "Cycle Spotify and player actions", function(direction, filtered, mode)
+    mediaControls:cycle(direction, filtered, mode, services.orchestrator:activeScreen())
+  end)
   shortcuts.mediaControls = mediaControls
 
   local overlays = ProjectOverlays.new(os.getenv("HOME") .. "/.local/bin/kitty-desktop")

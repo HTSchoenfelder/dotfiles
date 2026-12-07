@@ -63,10 +63,16 @@ assert(chooser.row == 2)
 
 comma:cancel()
 local mediaActions = {}
+local spotifySelection
+local mediaGate = RequestGate.new()
 local media = MediaControls.new({
   commaSelection = comma,
+  gate = mediaGate,
   spotifyBundleID = "test.spotify",
-  openSpotify = function() mediaActions[#mediaActions + 1] = "spotify" end,
+  openSpotify = function(mode, filtered)
+    spotifySelection = {mode = mode, filtered = filtered}
+    mediaActions[#mediaActions + 1] = "spotify"
+  end,
   sendMediaKey = function(key) mediaActions[#mediaActions + 1] = key end,
 })
 local webArea = {
@@ -97,11 +103,12 @@ assert(chooser.row == 1 and chooser.choices[1].text == "Play/Pause")
 taps[#taps].callback({getFlags = function() return {} end})
 assert(mediaActions[1] == "PLAY")
 
-media:cycle(1)
-media:cycle(1)
+media:cycle(1, true, "other")
+media:cycle(1, false, "focused")
 assert(chooser.row == 2 and chooser.choices[2].text == "Spotify")
 taps[#taps].callback({getFlags = function() return {} end})
 assert(mediaActions[2] == "spotify")
+assert(spotifySelection.mode == "other" and spotifySelection.filtered)
 
 media:cycle(1)
 media:cycle(1)
@@ -124,13 +131,18 @@ assert(mediaActions[5] == "now_playing")
 media:cycle(1)
 chooser.callback(nil)
 assert(#mediaActions == 5, "cancel must not run a media action")
+media:cycle(1, true, "other")
+media:cycle(1, false, "focused")
+mediaGate:next()
+taps[#taps].callback({getFlags = function() return {} end})
+assert(#mediaActions == 5, "a newer navigation request supersedes a pending Spotify choice")
 
 local systemEvents = {}
 hs.eventtap.event.newSystemKeyEvent = function(key, down)
   return {post = function() systemEvents[#systemEvents + 1] = {key = key, down = down} end}
 end
 local nativeMedia = MediaControls.new({
-  commaSelection = comma, spotifyBundleID = "test.spotify", openSpotify = function() end,
+  commaSelection = comma, gate = mediaGate, spotifyBundleID = "test.spotify", openSpotify = function() end,
 })
 for index, action in ipairs({MediaControls.actions[1], MediaControls.actions[3], MediaControls.actions[4]}) do
   nativeMedia:execute(action)

@@ -30,9 +30,9 @@ the focused application and movement inside text.
 ## Current implementation
 
 `home/.hammerspoon/remapping.lua` is the lifecycle wrapper for the declarative
-`modules/key_remapper.lua` key-down event tap. The module translates named keys,
-keeps application boundaries explicit and accepts injected runtime dependencies
-for behavioral tests. Kitty, Terminal and iTerm remain excluded from general GUI
+`modules/key_remapper.lua` event tap for key presses and Chrome clicks. It
+translates named keys, keeps application boundaries explicit and accepts runtime
+dependencies for behavioral tests. Kitty, Terminal and iTerm remain excluded from general GUI
 translation. VS Code remains application-owned except for Accessibility-gated
 editing and navigation in native and webview text inputs. There is no active
 `DefaultKeyBinding.dict` or nix-darwin-owned native text remapping layer.
@@ -90,9 +90,10 @@ Common non-conflicting Linux Chrome shortcuts are covered for new and reopened
 tabs, reload and hard reload, new and incognito windows, open file, bookmark and
 bookmark-all, bookmark-bar visibility, clearing browsing data, numbered tab
 selection and zoom. `Ctrl+W`, `Ctrl+F` and `Ctrl+S` use the general GUI map.
-`Ctrl+Click` remains separate because the current event tap handles key-down
-events, not mouse clicks. Native `Command` shortcuts remain available as an escape
-hatch for actions intentionally displaced by the custom `P/H/J/K/L` layer:
+Hammerspoon translates `Ctrl+Click` on Chrome to `Command+Click`, including a
+held Shift for opening a link in the foreground. The window under the pointer
+owns the click, and dragging or releasing completes the same mouse gesture.
+The custom `P/H/J/K/L` layer leaves these native Chrome shortcuts available.
 `Command+Y` opens History, `Command+Shift+J` opens Downloads, `Command+L` focuses
 the address bar and `Command+P` opens Print.
 

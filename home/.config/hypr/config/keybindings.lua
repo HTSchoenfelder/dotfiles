@@ -111,8 +111,6 @@ for _, application in ipairs(settings.applications) do
             end)
     end
 end
-bind("J", function() windows.session("terminal") end, "Switch to terminal session", "Applications")
-bind("K", function() windows.session("project") end, "Switch to last development project", "Applications")
 
 local function cycle_application_group(group, direction, filtered, target)
     if picker.is_open() then return end
@@ -271,7 +269,6 @@ dot_mode.bind({
         { key = "J", description = "Toggle project terminal", run = function()
             overlays.toggle("terminal")
         end },
-        { key = "W", description = "Return to Zellij", run = overlays.hide_all },
         { key = "Y", description = "Show now playing", run = function()
             media_controls.show_now_playing("spotify")
         end },

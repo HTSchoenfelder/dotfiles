@@ -45,8 +45,4 @@ function ProjectOverlays:toggle(tool)
   self:_run(arguments)
 end
 
-function ProjectOverlays:hideAll()
-  self:_run({"session"})
-end
-
 return ProjectOverlays
