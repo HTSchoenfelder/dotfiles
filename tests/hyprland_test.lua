@@ -72,42 +72,39 @@ test("app selection does not refill a remembered vacancy on another display", fu
     assert(browser.workspace.id == 10 and #session.orders["2"] == 0)
 end)
 
-test("J and K switch the same unfocused Kitty window and wait for the session title", function(session)
+test("J keeps the selected Kitty window's session and S + J targets the other slot", function(session)
     local record = assert(io.open(project_registry .. "/test-project", "w"))
     record:write(project_path, "\n")
     record:close()
     local kitty = session.add("kitty", 10, 0)
-    kitty.title = "test-terminal | Shell"
+    kitty.title = "test-project | Neovim"
+    local other_kitty = session.add("zellij-terminal", 10, 1)
     local browser = session.add("google-chrome", 1, 0)
     session.focus(browser)
-    session.press(modifier .. "K")
-    assert(session.focused == browser)
-    assert(session.commands[1].arguments[2] == "switch" and session.commands[1].arguments[3] == "project")
-    session.press(modifier .. "K")
-    kitty.title = "test-project | Neovim"
-    session.flush(100)
-    assert(session.focused == kitty and #session.commands == 1)
-
     session.press(modifier .. "J")
-    assert(session.commands[2].arguments[2] == "switch" and session.commands[2].arguments[3] == "terminal")
-    kitty.title = "test-terminal"
-    session.flush(100)
     assert(session.focused == kitty and kitty.workspace.id == 1)
-    session.close_window(kitty)
-    session.flush()
+    assert(kitty.title == "test-project | Neovim" and #session.commands == 0)
+    session.held.s = true
     session.press(modifier .. "J")
-    session.press(modifier .. "K")
-    assert(#session.commands == 3 and session.commands[3].arguments[2] == "start")
-    local reopened = session.add("kitty", 1, 0)
-    reopened.title = "test-terminal"
-    session.emit("window.open_early", reopened)
-    session.emit("window.open", reopened)
-    session.flush(100)
-    assert(#session.commands == 4 and session.commands[4].arguments[2] == "switch")
-    reopened.title = "test-project | Codex"
-    session.flush(100)
-    assert(session.focused == reopened and #session.commands == 4)
+    assert(session.focused == kitty and other_kitty.workspace.id == 1 and #session.commands == 0)
 end)
+
+for _, application in ipairs({ { key = "J", class = "kitty" }, { key = "K", class = "code" } }) do
+    test(application.key .. " launches and reuses " .. application.class, function(session)
+        local browser = session.add("google-chrome", 1, 0)
+        session.focus(browser)
+        session.press(modifier .. application.key)
+        assert(#session.commands == 1 and #session.commands[1].arguments == 1)
+        assert(session.commands[1].arguments[1] == application.class)
+        local window = session.open_window(application.class, 1, 0)
+        session.flush()
+        assert(session.focused == window and browser.workspace.id == 10)
+        session.open_window("obsidian", 1, 0)
+        session.flush()
+        session.press(modifier .. application.key)
+        assert(session.focused == window and #session.commands == 1)
+    end)
+end
 
 test("S app creates a second slot and retains the first slot focus", function(session)
     local current = session.add("kitty", 1, 0)
@@ -1122,7 +1119,7 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
     rows:close()
     local arguments = table.concat(session.commands[#session.commands].arguments, " ")
 
-    assert(labels:find("Switch to terminal session", 1, true))
+    assert(labels:find("Fill focused slot with Kitty%s+MainMod %+ J\n"))
     assert(arguments:find("window { width: calc(70% min 100ch); }", 1, true))
     assert(labels:find("Show command palette", 1, true))
     for _, command in ipairs(require("lib.command_launcher").items(
@@ -1133,9 +1130,9 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
     assert(labels:find("Show command palette%s+MainMod %+ Shift %+ P\n"))
     assert(labels:find("Run configured command%s+MainMod %+ Shift %+ R\n"))
     assert(labels:find("Paste from clipboard history%s+MainMod %+ V\n"))
-    assert(not labels:find("Fill other slot with Terminal session%s+MainMod %+ S %+ J\n"))
-    assert(not labels:find("Select Terminal session instance%s+MainMod %+ F %+ J\n"))
-    assert(not labels:find("Select Terminal session instance for other slot%s+MainMod %+ F %+ S %+ J\n"))
+    assert(labels:find("Fill other slot with Kitty%s+MainMod %+ S %+ J\n"))
+    assert(labels:find("Select Kitty instance%s+MainMod %+ F %+ J\n"))
+    assert(labels:find("Select Kitty instance for other slot%s+MainMod %+ F %+ S %+ J\n"))
     assert(labels:find("Select focused application window for other slot%s+MainMod %+ F %+ S %+ P\n"))
     assert(labels:find("Cycle application windows backwards for other slot%s+MainMod %+ F %+ S %+ Shift %+ ,\n"))
     assert(labels:find("Cycle workspaces by last focus", 1, true))
@@ -1146,7 +1143,7 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
     assert(not labels:find("MainMod + . → R", 1, true))
     assert(labels:find("Capture region", 1, true))
     assert(labels:find("Raise volume", 1, true))
-    assert(labels:find("Switch to terminal session%s+MainMod %+ J\n"))
+    assert(labels:find("Fill focused slot with VS Code%s+MainMod %+ K\n"))
     assert(labels:find("Raise volume%s+XF86AudioRaiseVolume\n"))
     assert(not labels:find("catchall", 1, true))
     local row_width
@@ -1160,7 +1157,7 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
         assert(type(entry.action) == "function", "Missing catalog action: " .. entry.shortcut)
     end
 
-    session.choose(picker_index(session, labels:match("([^\n]*Switch to terminal session[^\n]*)")))
+    session.choose(picker_index(session, labels:match("([^\n]*Fill focused slot with Kitty[^\n]*)")))
     assert(session.focused == kitty and kitty.workspace.id == 1)
 end)
 

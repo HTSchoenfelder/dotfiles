@@ -148,13 +148,10 @@ application's windows instead of inventorying every desktop window. Repeating an
 action skips native focus and frame calls when both already match the requested
 slot, avoiding redundant Accessibility redraws.
 
-`MainMod + J` switches to the regular Zellij session and `MainMod + K` switches to
-the last development project in the same Kitty window. Hammerspoon waits for the
-new title before placing and focusing the window, and uses the shared launcher
-only when no Kitty window exists.
-The helper recreates stopped project sessions from `dev.kdl` using the project
-registry. Use the application launcher (`MainMod + R`) to open VS Code or the
-window chooser (`MainMod + P`) to select an existing window.
+`MainMod + J` opens or focuses Kitty and `MainMod + K` opens or focuses VS Code.
+Both use `F` for instance selection and `S` for the other slot. An existing Kitty
+window keeps its current tab and Zellij session. `Alt+P` in Zellij opens a known
+development project and recreates a stopped project session from `dev.kdl`.
 
 Project tools open in tabs in the same Kitty window. Toggling the active tool or
 pressing Dot Mode `W` returns to the Zellij tab and keeps the tool running.

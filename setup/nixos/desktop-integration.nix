@@ -87,7 +87,14 @@ in
     hyprpolkitagent
     qt6.qtwayland
     adwaita-icon-theme
+    insync
+    insync-nautilus
   ];
+
+  # Let standalone Nautilus load the Python extension and discover the Insync plugin.
+  environment.sessionVariables.NAUTILUS_4_EXTENSION_DIR =
+    "${pkgs.nautilus-python}/lib/nautilus/extensions-4";
+  environment.pathsToLink = [ "/share/nautilus-python/extensions" ];
 
   # Reuse upstream units and let the graphical session own their lifetime.
   systemd.packages = with pkgs; [

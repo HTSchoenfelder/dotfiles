@@ -146,6 +146,16 @@ direct compositor `exec` calls, so they start only with `start-hyprland`, restar
 on failure and stop with the compositor. Hyprland Lua owns compositor behavior
 and user-triggered actions, not daemon lifetime.
 
+## Google Drive sync on NixOS
+
+After rebuilding and signing in again, open Insync, connect Google Drive and
+choose a local Base Folder such as `~/GoogleDrive`. In **Cloud Selective Sync**,
+expand the Drive folder, select the subfolders you want locally and apply
+**2-way sync**. Selecting a parent folder includes all its children.
+
+Open the Base Folder in Nautilus to see sync status emblems and Insync context
+menu actions. Insync handles the sync in the background after you start it.
+
 ## Shell editing
 
 Zsh uses its standard Emacs navigation on both platforms. `Ctrl+J` accepts the
@@ -191,18 +201,16 @@ and bindings; sourcing `.zshrc` again does not remove them. VS Code's separate
 ## Development workflow
 
 Run `dev` from a project to open its Zellij session, or pass a directory with
-`dev <directory>`. On both desktops, `mainMod + J` switches to the last regular
-Zellij session or creates a shell session, and `mainMod + K` switches to the last
-development project. Both shortcuts reuse the same Kitty window and focus it
-once the session is ready, including when another app has focus. They start Kitty
-only when its window is closed. Held `F` and `S` have no effect on `J/K`.
+`dev <directory>`. On both desktops, `mainMod + J` opens or focuses Kitty and
+`mainMod + K` opens or focuses VS Code. A new Kitty window attaches to the last
+regular Zellij session or creates a shell session.
 Closing the Kitty window detaches its client and leaves
 Zellij and the processes in its panes running. After the project session stops,
 the next open starts from `dev.kdl` with the current tools. Extra tabs and pane
 changes last for the lifetime of the project session.
 
 On an existing installation, apply the home Stow step and quit Kitty fully
-once before using the shortcuts. Zellij reattaches to the existing sessions.
+once to pick up the terminal settings. Zellij reattaches to the existing sessions.
 The NixOS rebuild switches the Yazi portal to the shared window.
 
 `Alt+P` searches known projects by name or path, including stopped projects.
@@ -313,8 +321,7 @@ and `S + App Key` compose those modifiers with that key; for example,
 
 | Shortcut | Action |
 | --- | --- |
-| `mainMod + J/K` | Switch to the regular Zellij session / last development project and focus Kitty |
-| `mainMod + L/;/O` | Fill the focused slot with Chrome / Obsidian / KeePassXC |
+| `mainMod + J/K/L/;/O` | Fill the focused slot with Kitty / VS Code / Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Google Chat → Google Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Google Calendar / Calendar → Gmail; release `mainMod` to accept |
 | `mainMod + F + app key` | Choose an application instance for the focused slot |
@@ -382,8 +389,8 @@ MRU windows.
 The native master layout owns geometry; navigation changes slot contents.
 VLC windows remain fully opaque despite the global window opacity settings.
 The left slot is the master. The right slot is the only stack window. Direct App
-Keys are `J` for the regular terminal session, `K` for the last development
-project, `L` for Chrome, `;` for Obsidian and `O` for KeePassXC.
+Keys are `J` for Kitty, `K` for VS Code, `L` for Chrome, `;` for Obsidian and `O`
+for KeePassXC.
 Group App Keys use the same modifier-release selection lifecycle
 as Comma Selection and `Y`: `I` cycles Google Chat then Google Meet, while `U`
 cycles Gmail then Google Calendar. Shift starts each group from its second entry.
@@ -392,8 +399,7 @@ cycles Gmail then Google Calendar. Shift starts each group from its second entry
 
 | Shortcut | Action |
 | --- | --- |
-| `mainMod + J/K` | Switch to the regular Zellij session / last development project and focus Kitty |
-| `mainMod + L/;/O` | Fill the focused slot with Chrome / Obsidian / KeePassXC |
+| `mainMod + J/K/L/;/O` | Fill the focused slot with Kitty / VS Code / Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Chat → Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Calendar / Calendar → Gmail; release `mainMod` to accept |
 | `mainMod + F + app key` | Choose an instance for the focused slot |
@@ -497,9 +503,9 @@ visit occupied slots because native master tiling has no independently focusable
 empty slot.
 
 For example, VS Code left and Chrome right remain a two-slot layout when `J`
-replaces VS Code with the terminal session. `S + O` then replaces Chrome with
-KeePassXC while focus stays on the terminal session. `N` swaps the two windows
-while focus stays on the same screen side.
+replaces VS Code with Kitty. `S + O` then replaces Chrome with KeePassXC while
+focus stays on Kitty. `N` swaps the two windows while focus stays on the same
+screen side.
 
 Workspace selection remains `mainMod + B` / `Shift + B`; media selection remains
 `mainMod + Y` / `Shift + Y`. `mainMod + Shift + P` opens all shortcuts and

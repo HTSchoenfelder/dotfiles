@@ -31,10 +31,9 @@ other-slot selection. An `S` selection expands one slot into two only when a
 distinct window becomes available.
 
 “App Key” means a configured application or two-entry application group pressed
-with `mainMod`. Direct keys are `J` for the regular Zellij session, `K` for the
-last development project, `L` for Chrome, `;` for Obsidian and
-`O` for KeePassXC. The two session keys switch Zellij in the same Kitty window.
-Hyprland waits for its session title and focuses the window in the focused slot.
+with `mainMod`. Direct App Keys are `J` for Kitty, `K` for VS Code, `L` for
+Chrome, `;` for Obsidian and `O` for KeePassXC. `J` places the Kitty window with
+its current tab and session. A new window starts Kitty's configured shell.
 Group key `I` cycles Google Chat then Google Meet. `U` cycles Gmail then Google
 Calendar. The groups use the same Rofi cycling
 and modifier-release acceptance as Comma Selection, and Shift reverses their

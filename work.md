@@ -153,16 +153,14 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    tab, put Lazygit before Code and zoom the editor. Press `Ctrl+.`, then
    `R` and check that Code, Yazi and Lazygit are back in order, the split
    and stack are restored, and the moved tools retain their running state.
-   Focus another app and use `mainMod + J` and `mainMod + K` to switch between a
-   disposable regular session and development session. Verify that both shortcuts
-   focus the same Kitty window after switching. Check the same flow from a Kitty
-   tool tab. Close the Kitty window and verify that either shortcut reattaches
-   to the same pane IDs. Add an extra tab in the
-   disposable project, quit its Zellij session, then press `mainMod + K`.
-   Confirm that the standard tabs open and the tools start immediately.
-   Quit it once more and open it from `Alt+P` in the regular session.
-   Open VS Code through `mainMod + R` and select an existing instance through
-   `mainMod + P`.
+   From a development session, focus another app and press `mainMod + J`.
+   Verify that Kitty keeps the same session and gains focus. Repeat with a Kitty
+   tool tab active. Switch to a regular session, close Kitty and verify that
+   `mainMod + J` reattaches to the same pane IDs. Add an extra tab in a disposable
+   project, quit its Zellij session, then open it through `Alt+P` in the regular
+   session. Confirm that the standard tabs open and the tools start immediately.
+   Press `mainMod + K` with VS Code closed, then again with another app focused.
+   Check `F + J/K` for instance selection and `S + J/K` for the other slot.
 10. In KeePassXC, use a disposable database with dummy credentials and TOTP.
     Check `Ctrl+B/C/U/T/Y` (username/password/URL/TOTP/password plus TOTP),
     `Ctrl+Shift+B/C/T` (visibility/show TOTP), `Ctrl+F`, new/edit/clone entry,

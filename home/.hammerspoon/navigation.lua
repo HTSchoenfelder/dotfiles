@@ -76,51 +76,6 @@ function navigation.start()
   heldKeys:track(settings.filterKey)
   heldKeys:track(settings.otherSlotKey)
 
-  local sessionTasks = {}
-  local function sessionTask(action, kind)
-    local task
-    task = hs.task.new(sessionDesktop.launcher, function() sessionTasks[task] = nil end, {action, kind})
-    sessionTasks[task] = true
-    if not task:start() then sessionTasks[task] = nil end
-  end
-  local sessions = sessionDesktop.new({
-    attempts = settings.launchTimeoutSeconds / settings.launchPollIntervalSeconds,
-    later = function(callback) hs.timer.doAfter(settings.launchPollIntervalSeconds, callback) end,
-    find = function(callback)
-      repository:listForBundle(kittyBundle, function(records)
-        for _, record in ipairs(records) do
-          if WindowRepository.isSlotCandidate(record) then callback(record); return end
-        end
-        callback(nil)
-      end)
-    end,
-    switch = function(kind) sessionTask("switch", kind) end,
-    launch = function(kind)
-      orchestrator:expectBundle(kittyBundle, true)
-      sessionTask("start", kind)
-    end,
-    finish = function(window, request, launched, superseded)
-      if launched then orchestrator:expectBundle(kittyBundle, false) end
-      if superseded or not gate:isCurrent(request.generation) then return end
-      if window then
-        orchestrator:activate(window, request)
-      else
-        hs.notify.new({title = "Hammerspoon", informativeText = "Zellij session did not open."}):send()
-      end
-    end,
-  })
-  for _, shortcut in ipairs({
-    {key = "j", kind = "terminal", description = "Switch to terminal session"},
-    {key = "k", kind = "project", description = "Switch to last development project"},
-  }) do
-    local function activate()
-      local request = orchestrator:capture("focused", gate:next())
-      if request then sessions.request(shortcut.kind, request) end
-    end
-    hs.hotkey.bind(config.hyper, shortcut.key, activate)
-    catalog.add("Applications", "MainMod + " .. shortcut.key:upper(), shortcut.description, activate)
-  end
-
   for _, application in ipairs(applications) do
     if application.key then
       local app = application

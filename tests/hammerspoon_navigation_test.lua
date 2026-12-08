@@ -80,7 +80,8 @@ assert(byID.calendar.bundleID == "com.google.Chrome.app.kjbdgfilnfhdoflbpgamdcdg
 assert(byID.spotify.bundleID == "com.google.Chrome.app.pjibgclleladliembfgfagdaldikeohf")
 assert(definitions.groups[1].key == "i" and definitions.groups[1].applications[2] == "meet")
 assert(definitions.groups[2].key == "u" and definitions.groups[2].applications[2] == "calendar")
-assert(byKey.j == nil and byKey.k == nil)
+assert(byKey.j.bundleID == "net.kovidgoyal.kitty")
+assert(byKey.k.bundleID == "com.microsoft.VSCode")
 assert(byKey.c == nil)
 
 local WindowNavigation = require("modules.window_navigation")

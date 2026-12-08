@@ -79,7 +79,7 @@ local function focused_application()
     local active = hl.get_active_window()
     if not active then return end
     if settings.terminal_classes[active.class:lower()] then
-        return { class = "kitty", window_classes = settings.terminal_classes }
+        return applications_by_id.kitty
     end
     for _, application in ipairs(settings.applications) do
         if active.class:lower() == application.class:lower() then return application end
@@ -111,8 +111,6 @@ for _, application in ipairs(settings.applications) do
             end)
     end
 end
-bind("J", function() windows.session("terminal") end, "Switch to terminal session", "Applications")
-bind("K", function() windows.session("project") end, "Switch to last development project", "Applications")
 
 local function cycle_application_group(group, direction, filtered, target)
     if picker.is_open() then return end

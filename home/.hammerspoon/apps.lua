@@ -1,4 +1,11 @@
 local applications = {
+  {key = "j", name = "Kitty", bundleID = "net.kovidgoyal.kitty"},
+  {
+    key = "k",
+    name = "Code",
+    bundleID = "com.microsoft.VSCode",
+    newWindowShortcut = {modifiers = {"cmd", "shift"}, key = "n"},
+  },
   {
     key = "l",
     name = "Google Chrome",
