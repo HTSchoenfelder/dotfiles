@@ -18,7 +18,7 @@ hl.workspace_rule({
 hl.workspace_rule({ workspace = "2", monitor = configured_monitor(roles.secondary), default_name = "󰍹" })
 hl.workspace_rule({
     workspace = tostring(workspaces.parking), monitor = configured_monitor(roles.primary),
-    default_name = "󰮍", persistent = true,
+    default_name = "󰮍", layout = "monocle", persistent = true,
 })
 
 return workspaces

@@ -191,20 +191,30 @@ function slot_layout.new(options)
         local retained_index = state.focused
         transaction(function()
             ratio_for(state)
-            prepare(window)
             if old and alive(old, state) then
+                local origin = window.workspace.addressable_name
+                -- Swap native layout targets so the destination never gains a third tile.
+                swap(window, old)
                 if source == state then
-                    swap(window, old)
                     source.windows[source_index] = old
                 else
-                    options.move(window, state.workspace)
-                    options.move(old, options.parking)
+                    local parked, err = pcall(options.move, old, options.parking)
+                    if not parked then
+                        swap(window, old)
+                        if window.workspace.addressable_name ~= origin then
+                            options.move(window, origin)
+                            if source then order(source) end
+                        end
+                        focus(original)
+                        error(err, 0)
+                    end
                     if source then
                         source.windows[source_index] = nil
                         source.revision = source.revision + 1
                     end
                 end
             else
+                prepare(window)
                 options.move(window, state.workspace)
                 if source then
                     source.windows[source_index] = nil

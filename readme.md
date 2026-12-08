@@ -411,6 +411,10 @@ does nothing when that app already has only the focused instance. If the app is
 not running, its window is placed only after it appears; failed or stale launches
 do not displace existing slot contents.
 
+Selecting an existing window replaces an occupied slot in place, keeping the
+other slot at its assigned size. Parking uses Monocle so joining or leaving its
+tabbed group keeps windows full width.
+
 ### Slot focus and contents
 
 | Shortcut | Action |

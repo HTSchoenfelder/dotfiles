@@ -432,6 +432,26 @@ test("existing urgent windows leave their source display slot vacant", function(
     assert(current.workspace.id == 10 and #session.orders["2"] == 0)
 end)
 
+test("cross-display selection replaces a tile without shrinking the remaining slot", function(session)
+    session.monitors[2].enabled = true
+    local left = session.add("kitty", 1, 0)
+    local right = session.add("obsidian", 1, 2)
+    local code = session.add("code", 2, 1)
+    session.focus(left)
+
+    local dispatch = hl.dispatch
+    hl.dispatch = function(action)
+        local result = dispatch(action)
+        assert(#session.orders["1"] == 2 and session.orders["1"][2] == right)
+        return result
+    end
+
+    session.press(modifier .. "P")
+    session.choose(picker_index(session, "code"))
+    assert(session.focused == code and code.workspace.id == 1 and code.layout.is_master)
+    assert(left.workspace.id == 10 and #session.orders["2"] == 0)
+end)
+
 test("existing floating urgent windows retain floating after moving", function(session)
     local current = session.add("code", 1, 0)
     local dialog = session.add("dialog", 10, 1)
@@ -923,7 +943,7 @@ test("primary and Parking workspaces remain persistent", function(session)
     assert(rules["1"].persistent and rules["1"].default_name == ""
         and rules["1"].monitor == "HDMI-A-1")
     assert(rules["10"].persistent and rules["10"].default_name == "󰮍"
-        and rules["10"].monitor == "HDMI-A-1")
+        and rules["10"].monitor == "HDMI-A-1" and rules["10"].layout == "monocle")
     assert(not rules["2"].persistent and rules["2"].monitor == "HDMI-A-2")
 end)
 
@@ -963,6 +983,26 @@ test("dispatch failures stop navigation before focus changes", function(session)
     assert(not pcall(session.press, modifier .. "O"))
     assert(session.focused == nil and keepass.workspace.id == 2)
 end)
+
+for _, failure in ipairs({ "move", "group_toggle" }) do
+    test("failed parking restores the original tiles after " .. failure, function(session)
+        local current = session.add("kitty", 1, 0)
+        local incoming = session.add("org.keepassxc.KeePassXC", 2, 1)
+        session.add("obsidian", 10, 2)
+        session.focus(current)
+
+        local dispatch = hl.dispatch
+        hl.dispatch = function(action)
+            if action.kind == failure and (failure ~= "move" or action.arguments.workspace == "10") then
+                return { ok = false, error = "Parking failed" }
+            end
+            return dispatch(action)
+        end
+
+        assert(not pcall(session.press, modifier .. "O"))
+        assert(session.focused == current and current.workspace.id == 1 and incoming.workspace.id == 2)
+    end)
+end
 
 test("Ctrl shortcuts map browser actions to the focused Chrome window", function(session)
     local chrome = session.add("google-chrome", 1)

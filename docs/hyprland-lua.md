@@ -62,10 +62,14 @@ slot in workspace 1.
 per-display split preferences. Hyprland owns native window lifetime and master
 geometry. Window events trigger discrete placement/refill operations; there is no
 polling or permanent geometry/reflow loop. No third-party window manager, service
-or placeholder window is introduced. Parking windows share one hidden tabbed group
-so inactive clients retain usable geometry instead of being compressed into a
-large master stack. Hidden members of that Parking group remain eligible for MRU
-selection; hidden group members elsewhere remain excluded.
+or placeholder window is introduced. Selecting an existing window swaps native
+layout targets before parking the displaced window so the destination keeps its
+tile count and the other slot keeps its geometry. A failed parking move reverses
+the swap.
+Parking uses Monocle and one hidden tabbed group. Ungrouping and regrouping
+retain full-width geometry even while there are multiple layout targets. Hidden
+members of the Parking group remain eligible for MRU selection; hidden group
+members elsewhere remain excluded.
 
 Selection requests carry a named `focused` or `other` target rather than a
 placement boolean. This keeps filter and target state independent and leaves the
