@@ -1,7 +1,7 @@
 local support = {}
 
 function support.session()
-    local session = { orders = {}, windows = {}, spaces = {}, monitors = {}, monitor_rules = {}, workspace_rules = {}, window_rules = {}, workspace_moves = {}, bindings = {}, events = {}, timers = {}, commands = {}, shortcuts = {}, notices = {}, held = {}, submap = "reset" }
+    local session = { orders = {}, windows = {}, spaces = {}, monitors = {}, monitor_rules = {}, workspace_rules = {}, window_rules = {}, workspace_moves = {}, window_moves = {}, bindings = {}, events = {}, timers = {}, commands = {}, shortcuts = {}, notices = {}, held = {}, submap = "reset" }
     local defining_submap = "reset"
     local process = require("lib.process")
     local original_spawn = process.spawn
@@ -273,6 +273,7 @@ function support.session()
                     local key = window.workspace.addressable_name
                     session.orders[key] = session.orders[key] or {}
                     table.insert(session.orders[key], window)
+                    table.insert(session.window_moves, { window = window, workspace = key, tile_count = #session.orders[key] })
                     if window.retile_on_move then window.floating = false end
                 else
                     assert(arguments.relative == false)

@@ -45,6 +45,10 @@ macOS chooses one slot or a 50:50/70:30 split through `mainMod + /` Comma Select
 and retains Dot Mode `M`. Its non-slot windows remain native windows and form a
 logical replacement pool.
 
+On Hyprland, returning a window from Parking uses a workspace move to resume
+Wayland drawing. The displaced window moves out first so the workspace never
+needs a third tile during the switch.
+
 ## Nix configuration
 
 Linux and macOS use independent flakes and lock files under `setup/nixos` and
@@ -156,6 +160,12 @@ expand the Drive folder, select the subfolders you want locally and apply
 Open the Base Folder in Nautilus to see sync status emblems and Insync context
 menu actions. Insync handles the sync in the background after you start it.
 
+## KeePass SFTP sync on NixOS
+
+Waybar shows the RealTimeSync icon beside the tray while the
+`kp-realtimesync.service` session service is active. The icon indicates that the
+watcher is running. FreeFileSync's run log shows the outcome of each sync.
+
 ## Shell editing
 
 Zsh uses its standard Emacs navigation on both platforms. `Ctrl+J` accepts the
@@ -181,6 +191,7 @@ also works in Locked. Left/right crosses to the adjacent tab at the pane edge.
 `Alt+F` toggles floating panes in Zellij and moves forward one word in Zsh
 outside Zellij.
 Full pane borders with rounded corners highlight the focused pane.
+Zellij starts directly in the session after an update, with release notes disabled.
 On macOS, Kitty treats only left Option as terminal Alt; right Option remains
 available for AltGr characters and umlauts. Fully restart Kitty after changing
 this setting. See the [Zellij boundary](docs/keyboard-input.md#zellij-boundary)
@@ -204,6 +215,8 @@ Run `dev` from a project to open its Zellij session, or pass a directory with
 `dev <directory>`. On both desktops, `mainMod + J` opens or focuses Kitty and
 `mainMod + K` opens or focuses VS Code. A new Kitty window attaches to the last
 regular Zellij session or creates a shell session.
+On Hyprland, the app launcher lists Kitty by name. Its window chooser entries
+also include the original window title, such as `Kitty — terminal`.
 Closing the Kitty window detaches its client and leaves
 Zellij and the processes in its panes running. After the project session stops,
 the next open starts from `dev.kdl` with the current tools. Extra tabs and pane

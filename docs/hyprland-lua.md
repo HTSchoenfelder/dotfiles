@@ -34,6 +34,8 @@ distinct window becomes available.
 with `mainMod`. Direct App Keys are `J` for Kitty, `K` for VS Code, `L` for
 Chrome, `;` for Obsidian and `O` for KeePassXC. `J` places the Kitty window with
 its current tab and session. A new window starts Kitty's configured shell.
+The app launcher lists `Kitty` and the window chooser prefixes Kitty window
+titles with its app name, including when Zellij displays only a session name.
 Group key `I` cycles Google Chat then Google Meet. `U` cycles Gmail then Google
 Calendar. The groups use the same Rofi cycling
 and modifier-release acceptance as Comma Selection, and Shift reverses their
@@ -61,10 +63,12 @@ slot in workspace 1.
 per-display split preferences. Hyprland owns native window lifetime and master
 geometry. Window events trigger discrete placement/refill operations; there is no
 polling or permanent geometry/reflow loop. No third-party window manager, service
-or placeholder window is introduced. Selecting an existing window swaps native
-layout targets before parking the displaced window so the destination keeps its
-tile count and the other slot keeps its geometry. A failed parking move reverses
-the swap.
+or placeholder window is introduced. A selection from another display or hidden
+workspace swaps native layout targets before parking the displaced window,
+preserving the other slot's geometry. A selection from Parking moves the
+displaced window out first and then moves the selected window into the slot.
+The workspace move marks the returned Wayland window visible, and the destination
+never acquires a third tile. A failed move restores the previous slot occupant.
 Parking uses Monocle and one hidden tabbed group. Ungrouping and regrouping
 retain full-width geometry even while there are multiple layout targets. Hidden
 members of the Parking group remain eligible for MRU selection; hidden group

@@ -62,10 +62,10 @@ select_session_tab() {
 
 case "${1:-}" in
     start)
+        [ "${2:-terminal}" = terminal ] || exit 2
         if connect; then exit; fi
-        kind=${2:-terminal}
         if [ "$kitty" != kitty ]; then
-            exec /usr/bin/open -g -a "$app" --args "$HOME/.local/bin/dev" --desktop-session "$kind"
+            exec /usr/bin/open -g -a "$app" --args "$HOME/.local/bin/dev" --desktop-session terminal
         fi
         # Serialize graphical launches for the lifetime of the Kitty process.
         exec perl -MFcntl=:flock -e '
@@ -75,28 +75,23 @@ case "${1:-}" in
             flock($lock, LOCK_EX | LOCK_NB) or exit 0;
             exec { $command[0] } @command or die "$command[0]: $!";
         ' "$runtime/kitty-desktop.lock" \
-            "$kitty" "$HOME/.local/bin/dev" --desktop-session "$kind"
+            "$kitty" "$HOME/.local/bin/dev" --desktop-session terminal
         ;;
     switch)
+        [ "${2:-}" = terminal ] || exit 2
         connect
-        kind=$2
-        case "$kind" in
-            terminal) key=ctrl+shift+f11 ;;
-            project) key=ctrl+shift+f12 ;;
-            *) exit 2 ;;
-        esac
         title=$(session_title)
         if [ -z "$title" ]; then
             remote launch --type tab --var dotfiles-zellij=1 \
-                "$HOME/.local/bin/dev" --desktop-session "$kind" >/dev/null
+                "$HOME/.local/bin/dev" --desktop-session terminal >/dev/null
             exit
         fi
-        last="${XDG_STATE_HOME:-$HOME/.local/state}/zellij/desktop-$kind"
+        last="${XDG_STATE_HOME:-$HOME/.local/state}/zellij/desktop-terminal"
         if [ -s "$last" ] && [ "${title%% | *}" = "$(cat "$last")" ]; then
             select_session_tab
             exit
         fi
-        remote send-key --match "$session_match" "$key"
+        remote send-key --match "$session_match" ctrl+shift+f11
         attempts=0
         while [ "$attempts" -lt 100 ]; do
             if [ -s "$last" ]; then

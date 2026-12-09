@@ -14,10 +14,10 @@ project_directory() {
         printf '%s\n' "$directory"
 }
 
-remember_desktop_session() {
-    last_file="${project_paths%/*}/desktop-$1"
+remember_terminal_session() {
+    last_file="${project_paths%/*}/desktop-terminal"
     record=$(mktemp "${last_file}.XXXXXX")
-    printf '%s\n' "$2" > "$record"
+    printf '%s\n' "$1" > "$record"
     mv -f -- "$record" "$last_file"
 }
 
@@ -66,8 +66,7 @@ attach_session() {
 }
 
 attach_desktop_session() {
-    kind=$1
-    case "$kind" in terminal|project) ;; *) return 2 ;; esac
+    [ "$1" = terminal ] || return 2
     if [ "${2:-}" = --switch ]; then
         export DOTFILES_DESKTOP_SWITCH=1
     else
@@ -79,7 +78,7 @@ attach_desktop_session() {
     export START_ZELLIJ=0
     export PATH="$HOME/.local/bin:$PATH:/run/current-system/sw/bin"
     mkdir -p "$project_paths"
-    last_file="${project_paths%/*}/desktop-$kind"
+    last_file="${project_paths%/*}/desktop-terminal"
     last=
     if [ -f "$last_file" ]; then
         IFS= read -r last < "$last_file" || last=
@@ -90,22 +89,13 @@ attach_desktop_session() {
             case "$candidate" in
                 (''|.*|-*|*/*|*[[:cntrl:]]*) continue ;;
             esac
-            if [ "$kind" = project ]; then
-                directory=$(project_directory "$candidate") || continue
-                [ -d "$directory" ] || continue
-            else
-                if project_directory "$candidate" >/dev/null; then continue; fi
-                printf '%s\n' "$sessions" | grep -Fxq -e "$candidate" || continue
-            fi
+            if project_directory "$candidate" >/dev/null; then continue; fi
+            printf '%s\n' "$sessions" | grep -Fxq -e "$candidate" || continue
             printf '%s\n' "$candidate"
             break
         done
     )
     if [ -z "$target" ]; then
-        if [ "$kind" = project ]; then
-            printf 'No development session found.\n' >&2
-            return 1
-        fi
         target=terminal
         suffix=2
         while project_directory "$target" >/dev/null; do
@@ -113,11 +103,7 @@ attach_desktop_session() {
             suffix=$((suffix + 1))
         done
     fi
-    if [ "$kind" = project ]; then
-        directory=$(project_directory "$target") || return 1
-        exec "$0" "$directory"
-    fi
-    remember_desktop_session terminal "$target"
+    remember_terminal_session "$target"
     if [ -n "${ZELLIJ_SESSION_NAME:-}" ]; then
         [ "$(current_session)" != "$target" ] || return 0
         switch_session "$target"
@@ -670,7 +656,6 @@ session=$(perl -MFcntl=:flock -e '
     my $status = system { $command[0] } @command;
     exit($status == 0 ? 0 : 1);
 ' "$project_paths/.names.lock" "$0" --resolve-project "$directory")
-remember_desktop_session project "$session"
 
 if [ -n "${ZELLIJ_SESSION_NAME:-}" ]; then
     ZELLIJ_SESSION_NAME=$(current_session)

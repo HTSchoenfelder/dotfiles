@@ -37,14 +37,30 @@ local function test(name, callback)
     passed = passed + 1
 end
 
-test("app selection replaces only the focused slot with a parked MRU instance", function(session)
+test("app selection restores a parked instance by a workspace move without a third tile", function(session)
     local left = session.add("kitty", 1, 0)
     local right = session.add("obsidian", 1, 3)
     local keepass = session.add("org.keepassxc.KeePassXC", 10, 1)
     session.focus(left)
     session.press(modifier .. "O")
+    assert(#session.window_moves == 2, "Parking replacement must use two workspace moves")
+    local parked, restored = table.unpack(session.window_moves)
+    assert(parked.window == left and parked.workspace == "10")
+    assert(restored.window == keepass and restored.workspace == "1" and restored.tile_count == 2)
     assert(session.focused == keepass and keepass.workspace.id == 1 and keepass.layout.is_master)
     assert(left.workspace.id == 10 and right.workspace.id == 1 and not right.layout.is_master)
+end)
+
+test("a failed move from Parking returns the displaced window to its slot", function(session)
+    local left = session.add("kitty", 1, 0)
+    local right = session.add("obsidian", 1, 3)
+    local keepass = session.add("org.keepassxc.KeePassXC", 10, 1)
+    session.focus(left)
+    keepass.fail_move = true
+    local ok, err = pcall(session.press, modifier .. "O")
+    assert(not ok and err:find("Move failed", 1, true))
+    assert(session.focused == left and left.workspace.id == 1 and left.layout.is_master)
+    assert(right.workspace.id == 1 and not right.layout.is_master and keepass.workspace.id == 10)
 end)
 
 test("selecting a visible instance leaves its source display vacant", function(session)
@@ -645,6 +661,14 @@ test("P selects by MRU and S P targets the other slot", function(session)
     session.held.s = false
     session.press(modifier .. "P"); session.choose(1)
     assert(session.focused == other and other.layout.is_master and current.workspace.id == 1)
+end)
+
+test("the window chooser retains the Kitty app name alongside the session title", function(session)
+    local terminal = session.add("kitty", 10, 0)
+    terminal.title = "terminal"
+    session.press(modifier .. "P")
+    session.choose(picker_index(session, "Kitty — terminal"))
+    assert(session.focused == terminal and terminal.workspace.id == 1)
 end)
 
 test("F P filters the window chooser to the focused application", function(session)
@@ -1267,7 +1291,7 @@ end)
 os.getenv = getenv
 for _, path in ipairs({
     project_registry .. "/test-project",
-    state_home .. "/zellij/desktop-project", state_home .. "/zellij/desktop-terminal",
+    state_home .. "/zellij/desktop-terminal",
     project_registry, state_home .. "/zellij", state_home,
 }) do
     os.remove(path)
