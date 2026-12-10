@@ -93,11 +93,12 @@ appNavigation._launch = function(_, _, _, _, callback)
 end
 local application = {bundleID = "example.app"}
 records = {}
-appNavigation:activate(application, "focused", false)
-appNavigation:activate(application, "focused", false)
+chooserShown = nil
+appNavigation:activate(application, "focused", true)
+appNavigation:activate(application, "other", true)
 assert(launchCount == 1 and activated == nil)
 records = {launchedWindow}
 finishLaunch(true)
-assert(activated == launchedWindow)
+assert(activated == launchedWindow and chooserShown == nil)
 
 print("Hammerspoon application navigation tests passed")

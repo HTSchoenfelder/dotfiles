@@ -72,23 +72,16 @@ function DotMode:_notice()
 end
 
 function DotMode:exit()
-  if self.keyTap then self.keyTap:stop() end
+  self.keyTap:stop()
+  self.pressedKey = nil
   if self.notice then self.notice:delete(); self.notice = nil end
-  if self.modal then self.modal:exit() end
 end
 
 function DotMode:enter()
   if self.notice then return end
+  self.beforeEnter()
   self:_notice()
-  self.modal:enter()
   self.keyTap:start()
-end
-
-function DotMode:_action(callback)
-  return function()
-    self:exit()
-    hs.timer.doAfter(0, callback)
-  end
 end
 
 function DotMode:_captureRegion()
@@ -109,46 +102,49 @@ function DotMode:_captureScreen()
   self:_captureRectangle(self.activeScreen():fullFrame())
 end
 
-function DotMode:_bind(modifiers, key, callback, description, command)
-  local action = self:_action(callback)
-  self.modal:bind(modifiers, key, nil, action)
-  local prefix = "MainMod + . → "
-  local label = (#modifiers > 0 and "Shift + " or "") .. key:upper()
-  catalog.add("Dot mode", prefix .. label, description, action, command)
+function DotMode:_bind(key, action, description, command)
+  self.actions[hs.keycodes.map[key]] = action
+  catalog.add("Dot mode", "MainMod + . → " .. key:upper(), description, action, command)
 end
 
 function DotMode:start()
-  self.modal = hs.hotkey.modal.new()
+  self.actions = {}
   self.binding = hs.hotkey.bind(self.modifiers, ".", function() self:enter() end)
   catalog.add("Dot mode", "MainMod + .", "Enter dot mode",
     function() self:enter() end)
 
-  self:_bind({}, "q", function() self:_captureRegion() end, "Capture region")
-  self:_bind({}, "a", function() self:_captureWindow() end, "Capture active window")
-  self:_bind({}, "z", function() self:_captureScreen() end, "Capture active screen")
-  self:_bind({}, "m", function() self.toggleRatio() end, "Toggle display split between 70:30 and 50:50")
-  self:_bind({}, "v", function() self.overlays:toggle("editor") end, "Toggle project Neovim")
-  self:_bind({}, "g", function() self.overlays:toggle("git") end, "Toggle project Lazygit")
-  self:_bind({}, "j", function() self.overlays:toggle("terminal") end, "Toggle project terminal")
-  self:_bind({}, "y", self.showNowPlaying, "Show Spotify's current track")
-  self:_bind({}, "e", function()
+  self:_bind("q", function() self:_captureRegion() end, "Capture region")
+  self:_bind("a", function() self:_captureWindow() end, "Capture active window")
+  self:_bind("z", function() self:_captureScreen() end, "Capture active screen")
+  self:_bind("/", self.toggleRatio, "Toggle display split between 70:30 and 50:50")
+  self:_bind("v", function() self.overlays:toggle("editor") end, "Toggle project Neovim")
+  self:_bind("g", function() self.overlays:toggle("git") end, "Toggle project Lazygit")
+  self:_bind("j", function() self.overlays:toggle("terminal") end, "Toggle project terminal")
+  self:_bind("y", self.showNowPlaying, "Show Spotify's current track")
+  self:_bind("e", function()
     self.textLauncher:open(self.emojiPath, textData.emoji)
   end, "Insert emoji")
-  self:_bind({}, "r", self.resetLayout, "Reset window layout", true)
-  self:_bind({}, "t", function()
+  self:_bind("r", self.resetLayout, "Reset window layout", true)
+  self:_bind("t", function()
     self.textLauncher:open(self.snippetPath, textData.snippet)
   end, "Insert snippet")
-  self.modal:bind({}, "escape", nil, function() self:exit() end)
   catalog.add("Dot mode", "MainMod + . → Escape", "Leave dot mode",
     function() self:exit() end)
 
-  local recognized = {}
-  for _, key in ipairs({"q", "a", "z", "m", "v", "g", "j", "y", "e", "r", "t", "escape"}) do
-    recognized[hs.keycodes.map[key]] = true
-  end
-  self.keyTap = hs.eventtap.new({hs.eventtap.event.types.keyDown}, function(event)
-    if not recognized[event:getKeyCode()] then self:exit() end
-    return false
+  local types = hs.eventtap.event.types
+  self.keyTap = hs.eventtap.new({types.keyDown, types.keyUp}, function(event)
+    local key = event:getKeyCode()
+    if event:getType() == types.keyDown then
+      if event:getProperty(hs.eventtap.event.properties.keyboardEventAutorepeat) == 0 then
+        self.pressedKey = self.pressedKey or key
+      end
+      return true
+    end
+    if key ~= self.pressedKey then return false end
+    local action = self.actions[key]
+    self:exit()
+    if action then hs.timer.doAfter(0, action) end
+    return true
   end)
 end
 

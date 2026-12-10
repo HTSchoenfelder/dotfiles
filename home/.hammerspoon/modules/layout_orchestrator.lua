@@ -166,11 +166,13 @@ function LayoutOrchestrator:_prepare(window, callback)
   if restored then self.after(self.restoreDelay, callback) else callback() end
 end
 
-function LayoutOrchestrator:_available(exceptID)
+function LayoutOrchestrator:_available(screen, exceptID)
   local result
+  local screenID = self:_key(screen)
   self.repository:listAll(function(records)
     for _, record in ipairs(self.repository:orderedByHistory(records)) do
-      if record.id ~= exceptID and WindowRepository.isSlotCandidate(record)
+      if record.screenID == screenID and record.visible and not record.minimized
+          and record.id ~= exceptID and WindowRepository.isSlotCandidate(record)
           and not self:_slotForWindow(record.id) then
         result = record
         break
@@ -286,13 +288,10 @@ function LayoutOrchestrator:activate(target, request, callback)
   end)
 end
 
-function LayoutOrchestrator:adopt(target, request, callback)
-  self:activate(target, request, callback)
-end
-
 function LayoutOrchestrator:_refill(layout, index, closedID, focusReplacement)
-  if layout.slots[index].windowID then return end
-  local candidate = self:_available(closedID)
+  local slot = layout.slots[index]
+  if self.layouts[self:_key(layout.screen)] ~= layout or not slot or slot.windowID then return end
+  local candidate = self:_available(layout.screen, closedID)
   if not candidate then
     if focusReplacement and layout.wanted == 2 then
       local peer = self:_window(layout.slots[3 - index].windowID)
@@ -303,25 +302,21 @@ function LayoutOrchestrator:_refill(layout, index, closedID, focusReplacement)
     return
   end
   local original = self.repository.focusedWindow()
-  self:_prepare(candidate.window, function()
-    if layout.slots[index].windowID or not self.repository:isUsable(candidate.window)
-        or self:_slotForWindow(candidate.id) then return end
-    layout.slots[index].windowID = candidate.id
-    layout.revision = layout.revision + 1
-    self:_reflow(layout)
-    if focusReplacement then
-      self:_focus(candidate.window)
-    else
-      self:_raise(candidate.window)
-      if original and original ~= candidate.window then
-        if original:screen() and self:_key(original:screen()) ~= self:_key(layout.screen) then
-          self.ignoreFocusID = tonumber(original:id())
-        end
-        self:_focus(original)
+  slot.windowID = candidate.id
+  layout.revision = layout.revision + 1
+  self:_reflow(layout)
+  if focusReplacement then
+    self:_focus(candidate.window)
+  else
+    self:_raise(candidate.window)
+    if original and original ~= candidate.window then
+      if original:screen() and self:_key(original:screen()) ~= self:_key(layout.screen) then
+        self.ignoreFocusID = tonumber(original:id())
       end
+      self:_focus(original)
     end
-    self:_notify()
-  end)
+  end
+  self:_notify()
 end
 
 function LayoutOrchestrator:_focusedCandidate(layout)
@@ -353,12 +348,10 @@ function LayoutOrchestrator:keepOnly(screen)
   self:_notify()
 end
 
-function LayoutOrchestrator:enableTwo(screen, ratio)
+function LayoutOrchestrator:enableTwo(screen)
   local layout, key = self:_layout(screen or self:activeScreen())
   if not layout then return end
   self.activeKey = key
-  local ratioChanged = ratio and layout.ratio ~= ratio
-  if ratioChanged then layout.ratio = ratio end
   if layout.wanted ~= 2 then
     local focusedID = self:_focusedCandidate(layout)
     if focusedID and focusedID ~= layout.slots[layout.focusedSlot].windowID then
@@ -379,7 +372,6 @@ function LayoutOrchestrator:enableTwo(screen, ratio)
     self:_refill(layout, layout.focusedSlot, nil, true)
   end
   self:_refill(layout, 3 - layout.focusedSlot, nil, false)
-  if ratioChanged then self:_reflow(layout); self:_notify() end
 end
 
 function LayoutOrchestrator:toggleRatio()
@@ -450,7 +442,7 @@ function LayoutOrchestrator:closeFocused()
   local screen = focused:screen()
   if self.activeKey and screen and self.activeKey ~= self:_key(screen) then return end
   focused:close()
-  if layout then self:_vacate(layout, index, id, true) end
+  if layout and not self.repository:recordForID(id) then self:_vacate(layout, index, id, true) end
 end
 
 function LayoutOrchestrator:_vacate(layout, index, id, focused)

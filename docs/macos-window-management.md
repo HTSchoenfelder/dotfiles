@@ -10,7 +10,7 @@ are not workflow backends.
 
 Hyprland remains the behavioral reference. Shortcut shape, selection lifecycle and
 two-slot behavior stay aligned. macOS does not emulate Hyprland workspaces or
-Parking; non-slot native windows form the logical refill pool.
+Parking. Visible non-slot windows on the target display supply refill candidates.
 
 Application shortcut and text-navigation parity is a separate input concern. Its
 current ownership, incomplete coverage and target contract are documented in
@@ -91,31 +91,27 @@ them in its window chooser until focus clears urgency. Their tiled or floating
 state is retained. This Hammerspoon setup has no equivalent per-window urgency
 signal, so this automatic placement and chooser marker are Hyprland-only.
 
-`MainMod + /` opens a three-entry Comma Selection: one full-screen slot, two
-50:50 slots and two 70:30 slots. Repeating `/` cycles the entries; releasing
-`MainMod` applies the selected layout to the display captured when the chooser
-opened. The chooser does not change geometry before acceptance. Either two-slot
-choice immediately refills the other side from the non-slot MRU pool, restoring
-a hidden or minimized candidate when needed. Background placement raises its
-window without focusing it, so filling the other side does not distort MRU order.
-Dot Mode `M` still toggles the ratio per display. `M` focuses the other occupied
-side; `N` swaps contents while focus remains on the same visual side. Closing a
-slot window refills its side from the most recently focused usable non-slot
-window. If there is no candidate, a later normal window can fill the vacancy.
-Window-created and close notifications trigger discrete updates; there is no
-continuous tiler.
+`MainMod + /` immediately keeps the focused slot. `MainMod + Shift + /`
+requests two slots at the display's remembered ratio. Dot Mode `/` toggles
+between 70:30 and 50:50. `M` focuses the other occupied slot and `N` swaps
+the windows while retaining the focused side.
 
-Hyprland retains direct `/` and `Shift + /` actions. On Henrik's Bluetooth
-keyboard, the physical four-modifier `MainMod + Shift + /` chord sends no `/`
-key event to Hammerspoon. The macOS layout chooser provides both actions and
-an explicit ratio choice through the reliable three-modifier chord.
+Opening a second slot or closing its occupant refills the vacant side with the
+most recently focused visible non-slot window on that display. Hidden and
+minimized windows remain available through explicit selection. With no candidate,
+the next normal window can fill the vacancy. Background placement retains focus.
+
+Henrik's Bluetooth keyboard can omit the slash key event for `MainMod + Shift + /`.
+The existing `MainMod + Shift + P` palette runs the same `Use two slots on
+focused display` action. `S + App` also creates the other slot when placing a window.
 
 When an untracked native window has focus, choosing one slot adopts it as the
 retained single slot; choosing two slots uses it as the first slot before
 refilling the second. The click itself does not change window geometry.
 
-Clicking or focusing an untracked native window only changes the active display;
-it never adopts or resizes that window. Manual movement of a tracked window
+Pointer movement focuses the normal window under the cursor. A native chooser
+keeps focus while open. Hovering or clicking an untracked window changes focus
+and keeps its native geometry. Manual movement of a tracked window
 removes it from its slot. Display topology changes clear the in-memory slot
 records so the next explicit action adopts the focused native window.
 `clearScreen` and Dot Mode reset remain explicit layout reset actions.
@@ -125,8 +121,10 @@ records so the next explicit action adopts the focused native window.
 `F` selects an application instance or filters `P` and Comma Selection by
 application. `S` targets the other slot. Shift with Comma Selection and media
 selection means backward cycling, never placement or filtering. Comma Selection
-queries native windows once, cycles locally and accepts on base `MainMod` release.
-Its accepted window uses the captured target side, including across displays, and
+queries native windows once and opens on the captured display. Repeated presses
+retain the original filter and slot even after releasing `F` or `S`. Releasing a
+base `MainMod` modifier accepts the highlighted row. `Esc` cancels with the
+modifiers still held. Its accepted window uses the captured target side and
 only swaps with another slot occupant on the same display.
 Window and application choices use Hammerspoon's focus history. Held `G` display
 placement is removed; `H` selects the other display without moving its existing
@@ -149,13 +147,16 @@ action skips native focus and frame calls when both already match the requested
 slot, avoiding redundant Accessibility redraws.
 
 `MainMod + K` focuses the most recently used VS Code window or opens one when
-needed. Held `F` opens instance selection and `S` targets the other slot.
+needed. Held `F` opens instance selection for existing windows. A cold start
+places the first window directly. Held `S` targets the other slot in both cases.
 Zellij handles session and project selection inside the focused terminal.
 
 Project tools open in tabs in the same Kitty window. Toggling the active tool
 returns to the previously active Kitty tab and keeps the tool running.
 
-Dot Mode dismisses its notice and starts capture on release of `Q`, `A` or `Z`.
+Dot Mode consumes the next key and runs its action on key release, including
+when the entry modifiers are still held. An unknown key or `Esc` dismisses it.
+Screenshot capture starts on release of `Q`, `A` or `Z`.
 `Q` opens the native region crosshair, with `Escape` to cancel. `A` captures the
 visible area within the focused window's bounds if that window is on the active
 display. `Z` captures the whole active display, including when `MainMod + H`
@@ -178,8 +179,9 @@ Commands without a shortcut appear by name. Choosing a Comma Selection or media
 row opens its normal chooser for the final selection.
 The launcher places an existing application window in the captured focused slot;
 new native windows are assigned from window-created events.
-Player actions send native macOS media-key press/release pairs to the active
-player. The Spotify launcher targets the installed Chrome PWA by bundle ID.
+Player actions press Play/Pause, Next or Previous in the running Spotify Chrome
+PWA's player controls through Accessibility. The launcher targets that same
+PWA by bundle ID.
 Opening the media chooser captures held `F` for instance selection and `S` for
 the other slot. Repeating `Y` or reversing with Shift retains that choice.
 The `Y` chooser follows the Hyprland order of Play/Pause, Spotify, Next,
@@ -204,8 +206,8 @@ assumed state after a Hammerspoon or device restart until the next interaction.
 - `modules/layout_orchestrator.lua` exclusively owns the per-display slot records,
   applies explicit Accessibility operations and retains vacancies across close
   events. It publishes read-only snapshots to visual consumers.
-- `modules/layout_observer.lua` debounces native window and display events and
-  reports them to the orchestrator without owning or mutating layout state.
+- `modules/layout_observer.lua` forwards native window and display events to the
+  orchestrator and focuses normal windows on pointer movement.
 - `modules/layout_borders.lua` renders event-driven Catppuccin slot frames without
   participating in layout decisions.
 - Application and window navigation share the compact chooser and request gate.
@@ -225,9 +227,9 @@ assumed state after a Hammerspoon or device restart until the next interaction.
 
 ## Platform differences
 
-- Hyprland has Terminal, Display and Parking workspaces; macOS has no workflow
-  workspaces. Native non-slot windows supply refill candidates instead of Parking;
-  a replaced cross-display target remains native rather than being parked.
+- Hyprland has Terminal, Display and Parking workspaces. macOS uses native
+  displays and refills from visible non-slot windows on the target display.
+  A displaced window keeps its native frame on its original display.
 - Hyprland can focus an empty output; macOS cannot. Hammerspoon keeps a logical
   active display and paints its active slot frame so subsequent actions target it.
 - Hyprland Dot Mode can toggle physical displays. macOS Accessibility cannot, so

@@ -5,25 +5,22 @@ function CommaSelection.new(chooserFactory)
   return setmetatable({
     chooserFactory = chooserFactory,
     session = nil,
-    serial = 0,
   }, CommaSelection)
 end
 
 function CommaSelection:cancel()
   local session = self.session
   self.session = nil
-  self.serial = self.serial + 1
   if not session then return end
-  if session.releaseTap then session.releaseTap:stop() end
+  session.tap:stop()
   if session.chooser and session.chooser:isVisible() then session.chooser:hide() end
   if session.onCancel then session.onCancel() end
 end
 
-function CommaSelection:complete(choice)
-  local session = self.session
-  if not session then return end
+function CommaSelection:complete(session, choice)
+  if self.session ~= session then return end
   self.session = nil
-  if session.releaseTap then session.releaseTap:stop() end
+  session.tap:stop()
   if choice and session.onSelect then session.onSelect(choice.item) end
 end
 
@@ -31,12 +28,12 @@ local function nextIndex(index, count, direction)
   return (index - 1 + direction) % count + 1
 end
 
-function CommaSelection:_show(session, items)
-  if self.session ~= session or session.released then return end
+function CommaSelection:_show(session, items, currentID)
+  if self.session ~= session then return end
   if not items or #items == 0 then self:cancel(); return end
 
   local choices = {}
-  local focusedIndex = 0
+  local focusedIndex = session.firstDirection > 0 and 0 or 1
   for index, item in ipairs(items) do
     choices[index] = {
       text = item.text,
@@ -44,59 +41,57 @@ function CommaSelection:_show(session, items)
       image = item.image,
       item = item,
     }
-    if item.id == session.currentID then focusedIndex = index end
+    if item.id == currentID then focusedIndex = index end
   end
   session.count = #items
-  session.index = focusedIndex
-  for _ = 1, math.abs(session.pendingDirection) do
-    session.index = nextIndex(
-      session.index,
-      session.count,
-      session.pendingDirection > 0 and 1 or -1
-    )
+  local row = nextIndex(focusedIndex, session.count, session.pendingDirection)
+  if session.released then
+    self:complete(session, choices[row])
+    return
   end
 
   session.chooser = self.chooserFactory()
-  session.chooser:show(choices, function(choice) self:complete(choice) end, session.screen)
-  hs.timer.doAfter(0.01, function()
-    if self.session == session then session.chooser:selectedRow(session.index) end
-  end)
+  session.chooser:show(choices, function(choice) self:complete(session, choice) end, session.screen)
+  session.chooser:selectedRow(row)
 end
+
+local baseModifiers = {alt = "alt", rightalt = "alt", cmd = "cmd", rightcmd = "cmd",
+  ctrl = "ctrl", rightctrl = "ctrl"}
 
 function CommaSelection:_newSession(kind, direction, options)
   self:cancel()
-  self.serial = self.serial + 1
   local session = {
     kind = kind,
+    firstDirection = direction,
     pendingDirection = direction,
-    currentID = options.currentID,
     onSelect = options.onSelect,
     onCancel = options.onCancel,
     screen = options.screen,
-    serial = self.serial,
   }
-  session.releaseTap = hs.eventtap.new({hs.eventtap.event.types.flagsChanged}, function(event)
-    local flags = event:getFlags()
-    if not flags.alt and not flags.cmd and not flags.ctrl then
-      local active = self.session
-      if active == session then
-        active.released = true
-        if active.chooser and active.index then
-          active.chooser:select(active.index)
-        else
-          self:cancel()
+  local types = hs.eventtap.event.types
+  session.tap = hs.eventtap.new({types.keyDown, types.flagsChanged}, function(event)
+    if self.session ~= session then return false end
+    if event:getType() == types.keyDown then
+      local key = event:getKeyCode()
+      if key == hs.keycodes.map.escape then self:cancel(); return true end
+      if key == hs.keycodes.map.up or key == hs.keycodes.map.down then
+        self:cycle(kind, key == hs.keycodes.map.up and -1 or 1)
+        return true
+      end
+    else
+      local modifier = baseModifiers[hs.keycodes.map[event:getKeyCode()]]
+      if modifier and not event:getFlags()[modifier] and not session.released then
+        session.released = true
+        if session.chooser then
+          if session.chooser:selectedRow() > 0 then session.chooser:select() else self:cancel() end
         end
       end
     end
     return false
   end)
-  session.releaseTap:start()
   self.session = session
-  options.load(function(items)
-    if self.session == session and session.serial == self.serial then
-      self:_show(session, items)
-    end
-  end)
+  session.tap:start()
+  options.load(function(items, currentID) self:_show(session, items, currentID) end)
   return session
 end
 
@@ -106,9 +101,16 @@ function CommaSelection:cycle(kind, direction, options)
     self:_newSession(kind, direction, options)
     return
   end
-  if session.count then
-    session.index = nextIndex(session.index, session.count, direction)
-    session.chooser:selectedRow(session.index)
+  if session.released then return end
+  if session.chooser then
+    local row = session.chooser:selectedRow()
+    if row < 1 then return end
+    local nextRow = nextIndex(row, session.count, direction)
+    session.chooser:selectedRow(nextRow)
+    -- The native chooser clamps the row to the last search result.
+    if nextRow > row and direction > 0 and session.chooser:selectedRow() == row then
+      session.chooser:selectedRow(1)
+    end
   else
     session.pendingDirection = session.pendingDirection + direction
   end

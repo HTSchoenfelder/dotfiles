@@ -1053,11 +1053,14 @@ test("period T inserts snippets and direct R remains the application launcher", 
 end)
 
 test("V starts the isolated clipboard history picker", function(session)
-    session.press(modifier .. "V")
-    local command = session.commands[#session.commands].command
-    assert(command:match("^'lua' "))
-    assert(command:find("/lib/clipboard_history_picker.lua'", 1, true))
-    assert(command:find("/clipse/clipboard_history.json'", 1, true))
+    for class, target in pairs({ code = "gui", kitty = "kitty", ["zellij-terminal"] = "kitty",
+        ["zellij-dev"] = "kitty" }) do
+        session.focus(session.add(class, 1))
+        session.press(modifier .. "V")
+        local args = session.commands[#session.commands].arguments
+        assert(args[1] == "lua" and args[2]:match("/lib/clipboard_history_picker%.lua$"))
+        assert(args[3]:match("/clipse/clipboard_history%.json$") and args[4] == target)
+    end
 end)
 
 test("Shift P opens an actionable catalog with descriptions and right-aligned shortcuts", function(session)

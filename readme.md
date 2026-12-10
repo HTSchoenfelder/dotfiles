@@ -40,10 +40,8 @@ alternative but must not run alongside Hammerspoon's window frames. See the
 Both platforms retain one or two slots per display, including temporary vacancies.
 App and window selection replaces a slot; held `F` filters application instances,
 held `S` targets the other side, and Shift reverses cyclic selection. Closing a
-slot window refills it by focus history. Hyprland Dot Mode `/` toggles 70:30/50:50;
-macOS chooses one slot or a 50:50/70:30 split through `mainMod + /` Comma Selection
-and retains Dot Mode `M`. Its non-slot windows remain native windows and form a
-logical replacement pool.
+slot window refills it by focus history. On both platforms `mainMod + /` keeps
+one slot, `mainMod + Shift + /` requests two, and Dot Mode `/` toggles 70:30/50:50.
 
 ## Nix configuration
 
@@ -306,7 +304,8 @@ active [VS Code Vim design](docs/vscode-vim.md) for the target and current state
 `mainMod` = `Option + Control + Command`. Hammerspoon retains one or two slot sides
 per display in memory. Application shortcuts use bundle IDs and the MRU history.
 Normal selection replaces the focused side; held `S` fills the other side while
-retaining focus. Held `F` opens the instance chooser, including for one instance.
+retaining focus. Held `F` opens the chooser for existing windows. When an app
+has no window, its first new window goes directly into the requested slot.
 
 An **App Key** is a configured key that identifies either one application or a
 small application group while `mainMod` is held. References such as `F + App Key`
@@ -330,9 +329,10 @@ and `S + App Key` compose those modifiers with that key; for example,
 | `mainMod + M` | Focus the other occupied slot |
 | `mainMod + N` | Swap slot contents while retaining the focused side |
 | `mainMod + H` | Focus the other display's slot; show its active frame even when empty |
-| `mainMod + /` | Cycle one full-screen slot, two slots at 50:50, or two slots at 70:30; release `mainMod` to apply on the active display |
-| `mainMod + .`, then `M` | Toggle the active display between 70:30 and 50:50 |
-| `mainMod + W` | Close the focused slot window and refill it from the non-slot MRU pool |
+| `mainMod + /` | Keep the focused slot only |
+| `mainMod + Shift + /` | Use two slots at the display's remembered ratio |
+| `mainMod + .`, then `/` | Toggle the active display between 70:30 and 50:50 |
+| `mainMod + W` | Close the focused window and refill its slot from eligible windows on this display |
 | `mainMod + V` | Choose and paste a recent clipboard item |
 | `mainMod + R` | Toggle the native application launcher |
 | `mainMod + Shift + P` | Show all shortcuts and configured commands |
@@ -345,6 +345,11 @@ titles. The application launcher lists top-level bundles from standard applicati
 directories. Green marks the active slot, including an empty display selected by
 `H`; other retained slots are Pink. Untracked windows have no frame. Both titles
 and frames can be disabled in `home/.hammerspoon/config.lua`.
+
+Comma Selection keeps its initial display, slot and app filter until acceptance.
+Release `mainMod` to accept the highlighted row, or press `Esc` while holding it
+to cancel. On the Bluetooth keyboard, `mainMod + Shift + P` also offers
+`Use two slots on focused display` when the shifted slash chord sends no event.
 
 The macOS palette shows the action first and its shortcut underneath. Both
 palettes include session and power actions, Sound settings, Spotify, RDP, OBS
@@ -362,9 +367,9 @@ The application launcher also places an existing app window into the captured
 focused slot. A newly launched normal window follows the same active-display
 state when its native window appears.
 
-Non-slot windows are neither minimized nor moved to a Parking area. A close refills
-the vacated side from their MRU order, restoring the selected candidate if it was
-hidden or minimized; if none exists, the side remains remembered. Background slot
+Non-slot windows stay in place. A close refills the vacated side from visible
+non-slot windows on the same display in MRU order. A vacancy is remembered until
+a window is available. Explicit selection can restore a minimized window. Background slot
 placement raises its window without changing native focus or MRU order.
 Selecting an occupant on the same display swaps the two slot contents. Selecting
 one from another display leaves its source slot vacant and the replaced window
@@ -372,10 +377,8 @@ untracked on its original display. Native macOS focus cannot move to an empty
 display, so the active frame and subsequent app selection follow Hammerspoon's
 retained display state instead.
 
-Clicking or otherwise focusing an untracked native window never adopts or resizes
-it. Choosing one or two slots from `mainMod + /` can explicitly adopt that window
-as the focused slot; either two-slot choice refills the other side from non-slot
-MRU windows.
+Keyboard focus follows the pointer over normal windows. Hovering keeps their
+geometry and slot membership. A direct layout action can adopt the focused window.
 
 ## Hyprland quick reference
 
@@ -491,10 +494,9 @@ one-slot layout using that ratio. With a temporarily vacant slot, focus can only
 visit occupied slots because native master tiling has no independently focusable
 empty slot.
 
-For example, VS Code left and Chrome right remain a two-slot layout when `J`
-replaces VS Code with the terminal session. `S + O` then replaces Chrome with
-KeePassXC while focus stays on the terminal session. `N` swaps the two windows
-while focus stays on the same screen side.
+For example, with VS Code focused on the left and Chrome on the right,
+`mainMod + S + O` replaces Chrome with KeePassXC. Focus stays on VS Code.
+`mainMod + N` then swaps the windows and keeps focus on the left.
 
 Workspace selection remains `mainMod + B` / `Shift + B`; media selection remains
 `mainMod + Y` / `Shift + Y`. `mainMod + Shift + P` opens all shortcuts and
@@ -510,7 +512,7 @@ Clipboard history is recorded persistently by the existing text and PNG Clipse
 watchers owned by `graphical-session.target`. `mainMod + V` starts a short-lived
 Lua helper outside the compositor thread. The helper snapshots the history,
 selects an entry with Rofi, restores text or PNG data with `wl-copy` and sends
-`Ctrl+V` after Rofi exits. Failures in Clipse, `jq`, Rofi or clipboard restoration
+`Ctrl+Shift+V` for Kitty or `Ctrl+V` for GUI windows after Rofi exits. Failures in Clipse, `jq`, Rofi or clipboard restoration
 therefore cannot invalidate the Hyprland Lua configuration.
 
 ## Dot mode
@@ -525,8 +527,7 @@ instead of Rofi.
 | `A` | Capture the visible area within the active window's bounds |
 | `Z` | Capture the entire active display |
 | `B` | Toggle a connected display (Hyprland only) |
-| `/` | Toggle the active display split between 70:30 and 50:50 (Hyprland) |
-| `M` | Toggle the active display split between 70:30 and 50:50 (macOS) |
+| `/` | Toggle the active display split between 70:30 and 50:50 |
 | `V` | Toggle a project Neovim tab |
 | `G` | Toggle a project Lazygit tab |
 | `J` | Toggle a project terminal tab |
@@ -548,7 +549,8 @@ for Hammerspoon.
 Project tools use the absolute project path from the active VS Code title and
 reuse one tab per project and tool in the same Kitty window. Toggling the active
 tool returns to the previously active Kitty tab and keeps the tool running.
-Dot Mode actions consume the selected key press and run on release.
+Dot Mode consumes the next key and runs its action on release, even while
+`mainMod` is held. An unassigned key or `Esc` exits the mode.
 
 The named Terminal and Parking workspaces remain present while empty. Their
 workspace rules are scoped to the configured primary display so Waybar does not
@@ -612,6 +614,7 @@ maps it to tab search, Back, previous tab, next tab and Forward. The macOS layer
 implements the same actions and translates the common Linux-shaped Chrome and
 system text shortcuts to their native macOS events. In Chrome, `Ctrl+Click` opens
 a link in a background tab and `Ctrl+Shift+Click` opens it in the foreground.
+`Ctrl+G` and `Ctrl+Shift+G` select the next and previous Find matches.
 General GUI applications also receive `Ctrl+N/O/T` as their native `Command`
 actions. `Ctrl+P` and
 `Ctrl+Shift+P` remain application-owned; Chrome keeps its explicit `Ctrl+P` tab
@@ -625,8 +628,8 @@ The `Y` selection contains Play/Pause, Spotify, Next, Previous and Now Playing
 on both platforms. Now Playing and Dot Mode `Y` briefly show Spotify's title
 and artist. Hyprland also displays the cover when Spotify supplies it through
 MPRIS. macOS reads the title and artist from the installed Spotify Chrome PWA
-through Accessibility. The Spotify row opens that PWA and the player actions
-send native media keys to the active macOS player.
+through Accessibility. The Spotify row opens that PWA. Play/Pause, Next and
+Previous operate its playback controls in the background.
 The `I` and `U` Google PWA groups use locally installed Chrome app bundle IDs
 and follow the same modifier-release selection flow as Hyprland.
 KeePassXC maps its Linux `Ctrl` actions to native macOS shortcuts through

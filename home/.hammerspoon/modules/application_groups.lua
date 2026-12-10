@@ -21,10 +21,11 @@ end
 function ApplicationGroups:cycle(group, direction, chooseInstance, mode)
   local kind = "application_group:" .. group.key
   local session = self.commaSelection.session
-  local continuing = session and session.kind == kind
-  local generation = continuing and session.generation or self.gate:next()
-  local request = continuing and session.request
-    or self.orchestrator:capture(mode, generation)
+  if session and session.kind == kind then
+    self.commaSelection:cycle(kind, direction)
+    return
+  end
+  local request = self.orchestrator:capture(mode, self.gate:next())
   if not request then return end
 
   local items = {}
@@ -40,7 +41,6 @@ function ApplicationGroups:cycle(group, direction, chooseInstance, mode)
   if #items == 0 then return end
 
   self.commaSelection:cycle(kind, direction, {
-    currentID = direction > 0 and items[#items].id or items[1].id,
     screen = request.screen,
     load = function(done) done(items) end,
     onSelect = function(item)
@@ -49,10 +49,6 @@ function ApplicationGroups:cycle(group, direction, chooseInstance, mode)
       end)
     end,
   })
-  if self.commaSelection.session then
-    self.commaSelection.session.generation = generation
-    self.commaSelection.session.request = request
-  end
 end
 
 return ApplicationGroups

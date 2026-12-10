@@ -89,7 +89,8 @@ shortcuts `Command+Left/Right`; the visible action is the contract.
 Common non-conflicting Linux Chrome shortcuts are covered for new and reopened
 tabs, reload and hard reload, new and incognito windows, open file, bookmark and
 bookmark-all, bookmark-bar visibility, clearing browsing data, numbered tab
-selection and zoom. `Ctrl+W`, `Ctrl+F` and `Ctrl+S` use the general GUI map.
+selection and zoom. In Find, `Ctrl+G` selects the next match and `Ctrl+Shift+G`
+selects the previous match. `Ctrl+W`, `Ctrl+F` and `Ctrl+S` use the general GUI map.
 Hammerspoon translates `Ctrl+Click` on Chrome to `Command+Click`, including a
 held Shift for opening a link in the foreground. The window under the pointer
 owns the click, and dragging or releasing completes the same mouse gesture.

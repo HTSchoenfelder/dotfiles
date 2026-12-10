@@ -17,7 +17,8 @@ points.
 Frames belong to slot geometry rather than window objects. A focus change updates
 only the colors. When Comma Selection replaces a slot occupant, an unchanged slot
 needs no canvas geometry update at all. Frames change with slot geometry. Closing
-a slot window retains its side and refills it from non-slot MRU when available.
+a slot window retains its side and refills it from visible non-slot windows on
+the same display in focus-history order.
 Manual movement detaches a tracked window; display topology changes clear slot
 state.
 

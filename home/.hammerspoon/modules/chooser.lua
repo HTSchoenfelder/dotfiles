@@ -75,12 +75,12 @@ function Chooser:isVisible()
   return self.instance:isVisible()
 end
 
-function Chooser:selectedRow(row)
-  self.instance:selectedRow(row)
+function Chooser:selectedRow(...)
+  return self.instance:selectedRow(...)
 end
 
-function Chooser:select(row)
-  self.instance:select(row)
+function Chooser:select()
+  self.instance:select()
 end
 
 return Chooser

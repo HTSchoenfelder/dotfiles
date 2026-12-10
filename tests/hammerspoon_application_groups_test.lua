@@ -3,9 +3,10 @@ package.path = "home/.hammerspoon/?.lua;home/.hammerspoon/?/init.lua;" .. packag
 
 local taps = {}
 hs = {
+  keycodes = {map = {[55] = "cmd"}},
   image = {imageFromAppBundle = function(bundleID) return bundleID end},
   eventtap = {
-    event = {types = {flagsChanged = 1}},
+    event = {types = {flagsChanged = 1, keyDown = 2}},
     new = function(_, callback)
       local tap = {callback = callback}
       function tap:start() self.running = true end
@@ -25,8 +26,8 @@ local chooser
 local comma = CommaSelection.new(function()
   chooser = {}
   function chooser:show(choices, callback) self.choices, self.callback = choices, callback end
-  function chooser:selectedRow(index) self.row = index end
-  function chooser:select(index) self.callback(self.choices[index]) end
+  function chooser:selectedRow(index) self.row = index or self.row; return self.row end
+  function chooser:select() self.callback(self.choices[self.row]) end
   return chooser
 end)
 local gate = RequestGate.new()
@@ -48,7 +49,8 @@ local groups = ApplicationGroups.new({
 })
 local group = {key = "i", applications = {"chat", "meet"}}
 local release = function()
-  taps[#taps].callback({getFlags = function() return {} end})
+  taps[#taps].callback({getType = function() return 1 end, getKeyCode = function() return 55 end,
+    getFlags = function() return {} end})
 end
 
 groups:cycle(group, 1, false, "focused")

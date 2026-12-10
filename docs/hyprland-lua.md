@@ -124,11 +124,10 @@ explicit workspace reset remains responsible for focusing Terminal and reducing
 it to one slot.
 
 macOS uses the same `F` filter, `S` target and Shift direction axes, two-slot model,
-vacant source slots after cross-display selection and ratios. Its native non-slot
-windows replace Parking as refill candidates; an empty display is selected through
-Hammerspoon's retained active-frame state. Dot Mode still uses `M` for the ratio
-on macOS. macOS selects one slot or a 50:50/70:30 split through a `mainMod + /`
-Comma Selection instead of Hyprland's direct `/` and `Shift + /` actions.
+vacant source slots after cross-display selection and ratios. Both platforms use
+the direct `mainMod + /` and `mainMod + Shift + /` layout actions and Dot Mode
+`/` for the ratio. macOS refills from visible non-slot windows on the target
+display. Hammerspoon's active frame identifies the selected display when empty.
 
 | File | Responsibility |
 | --- | --- |
@@ -187,7 +186,8 @@ I/O runs in Hyprland's Lua thread.
 It asynchronously starts `clipboard_history_picker.lua`, then returns immediately.
 That external Lua process may block while Rofi is open, snapshots the persistent
 Clipse history, restores the selected text or PNG through `wl-copy`, and sends
-`Ctrl+V` after Rofi exits. A missing or malformed history therefore affects only
+`Ctrl+Shift+V` for a Kitty origin or `Ctrl+V` for a GUI origin after Rofi exits.
+A missing or malformed history therefore affects only
 that invocation and cannot remove the compositor bindings. This is separate from
 Dot Mode `V`, which continues to toggle project Neovim.
 

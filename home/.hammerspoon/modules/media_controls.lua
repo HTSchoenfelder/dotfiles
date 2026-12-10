@@ -5,7 +5,7 @@ local actions = {
   {
     id = "play_pause",
     text = "Play/Pause",
-    mediaKey = "PLAY",
+    buttons = {Play = true, Pause = true, Wiedergabe = true},
   },
   {
     id = "spotify",
@@ -15,12 +15,12 @@ local actions = {
   {
     id = "next",
     text = "Next",
-    mediaKey = "NEXT",
+    buttons = {Next = true, Weiter = true},
   },
   {
     id = "previous",
     text = "Previous",
-    mediaKey = "PREVIOUS",
+    buttons = {Previous = true, ["Zurück"] = true},
   },
   {
     id = "now_playing",
@@ -29,11 +29,6 @@ local actions = {
   },
 }
 
-local function sendMediaKey(key)
-  hs.eventtap.event.newSystemKeyEvent(key, true):post()
-  hs.eventtap.event.newSystemKeyEvent(key, false):post()
-end
-
 function MediaControls.new(options)
   options = options or {}
   return setmetatable({
@@ -41,14 +36,16 @@ function MediaControls.new(options)
     gate = assert(options.gate, "Request gate is required"),
     openSpotify = assert(options.openSpotify, "Spotify opener is required"),
     spotifyBundleID = assert(options.spotifyBundleID, "Spotify bundle ID is required"),
-    sendMediaKey = options.sendMediaKey or sendMediaKey,
   }, MediaControls)
 end
 
-function MediaControls:showNowPlaying()
+function MediaControls:_spotifyElement()
   local app = hs.application.get(self.spotifyBundleID)
-  if not app then return end
-  local element = hs.axuielement.applicationElement(app)
+  return app and hs.axuielement.applicationElement(app)
+end
+
+function MediaControls:showNowPlaying()
+  local element = self:_spotifyElement()
   if not element then return end
 
   local title, artist
@@ -68,7 +65,20 @@ function MediaControls:execute(action, filtered, mode)
   if not action then return end
   if action.open then self.openSpotify(mode, filtered); return end
   if action.notify then self:showNowPlaying(); return end
-  if action.mediaKey then self.sendMediaKey(action.mediaKey) end
+  local element = self:_spotifyElement()
+  if not element then return end
+  element:elementSearch(function(_, groups)
+    if not groups[1] then return end
+    for _, button in ipairs(groups[1].AXChildren or {}) do
+      if button.AXRole == "AXButton" and action.buttons[button.AXTitle] and button.AXEnabled then
+        button:performAction("AXPress")
+        return
+      end
+    end
+  end, function(element)
+    return element.AXRole == "AXGroup" and
+      (element.AXDescription == "Player controls" or element.AXDescription == "Player-Steuerung")
+  end, {count = 1, depth = 24})
 end
 
 function MediaControls:cycle(direction, filtered, mode, screen)
@@ -79,7 +89,6 @@ function MediaControls:cycle(direction, filtered, mode, screen)
   end
   local generation = self.gate:next()
   self.commaSelection:cycle("media", direction, {
-    currentID = direction > 0 and actions[#actions].id or actions[1].id,
     screen = screen,
     load = function(done) done(actions) end,
     onSelect = function(action)

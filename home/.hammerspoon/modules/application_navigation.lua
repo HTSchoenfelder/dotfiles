@@ -96,11 +96,10 @@ function ApplicationNavigation:_waitForWindow(application, launch)
   local deadline = hs.timer.secondsSinceEpoch() + self.timeout
   local function poll()
     local request = launch.request
-    local chooseInstance = launch.chooseInstance
     self.repository:listForBundle(application.bundleID, function(windows)
       if #windows > 0 then
         self:_finishLaunch(application)
-        self:_showOrChoose(windows, request, chooseInstance)
+        self:_showOrChoose(windows, request, false)
         return
       end
       if hs.timer.secondsSinceEpoch() >= deadline then
@@ -138,10 +137,10 @@ function ApplicationNavigation:activate(application, mode, chooseInstance, reque
 
     local pending = self.pendingLaunches[application]
     if pending then
-      pending.request, pending.chooseInstance = request, chooseInstance
+      pending.request = request
       return
     end
-    local launch = {request = request, chooseInstance = chooseInstance}
+    local launch = {request = request}
     self.pendingLaunches[application] = launch
     local running = hs.application.get(application.bundleID)
     self.orchestrator:expectBundle(application.bundleID, true)

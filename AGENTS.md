@@ -82,16 +82,16 @@ The active NixOS ownership is defined in `setup/nixos/desktop-integration.nix` a
   `Shift + /` requests two slots and refills the other side when possible.
 - `M` focuses the other occupied slot; `N` swaps contents and retains the focused
   side. `H` only focuses the other display and does nothing with one monitor.
-- There is no held `G` display modifier. Dot Mode `M` toggles 70:30/50:50 per display.
+- There is no held `G` display modifier. Dot Mode `/` toggles 70:30/50:50 per display.
   Existing Dot Mode project-tool keys remain separate from navigation.
 - `F + App` chooses an instance and `F + comma` filters by the focused app.
 - On both desktops `mainMod + K` selects VS Code. Keep Zellij shortcuts inside
   the terminal. `mainMod + J` and `mainMod + Shift + K` are unassigned.
-- During Comma Selection, Shift always means backward, never the other slot.
-- macOS chooses one full-screen slot, two 50:50 slots or two 70:30 slots through
-  `mainMod + /` Comma Selection on the active display. It retains Dot Mode `M`,
-  vacant source slots after cross-display selection and close refill from non-slot
-  MRU windows.
+- Comma Selection captures the display, target slot and app filter when it opens.
+  Shift reverses direction. Escape cancels even with `mainMod` held.
+- macOS uses the same direct layout keys. The shortcut palette also offers
+  `Use two slots on focused display` for keyboards that omit the shifted slash event.
+  Close refill uses visible non-slot windows on the same display in MRU order.
   Slot state and the active display remain in Hammerspoon Lua memory. `H` paints
   an active frame on an empty display even while native keyboard focus stays elsewhere.
 - `mainMod + P` selects all windows; `mainMod + R` opens all applications.

@@ -90,6 +90,7 @@ end
 local copied = os.execute(process.command({ "wl-copy", "--type", mime_type })
     .. " < " .. process.command({ source_path })) == true
 if copied then
-    os.execute(process.command({ "wtype", "-s", "50", "-M", "ctrl", "-k", "v", "-m", "ctrl" }))
+    local keys = arg[2] == "kitty" and { "-M", "shift", "-k", "v" } or { "-k", "v" }
+    os.execute(process.command({ "wtype", "-s", "50", "-M", "ctrl", table.unpack(keys) }))
 end
 cleanup()

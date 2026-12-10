@@ -71,35 +71,36 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    A plain app key then replaces the focused slot without changing the slot count.
    `mainMod + M` changes slot focus; `mainMod + N` swaps contents while retaining
    the focused side. Check the Green active frame and Pink inactive frame.
-2. Press `mainMod + /` once, twice and three times while holding `mainMod`.
-   The chooser highlights one full-screen slot, two 50:50 slots and two 70:30
-   slots in that order; geometry stays unchanged until `mainMod` is released.
-   Accept each choice and verify the active display's slot count and ratio.
-   The two-slot choices refill the other side from recent non-slot windows if one
-   is available. Repeat with that candidate minimized or its app hidden; it is
-   restored into the other slot while the original slot retains focus. In a
-   one-slot layout, `S` plus an app key also opens the second slot.
-   `mainMod + .`, then `M`, toggles 70:30 and 50:50 on that display.
+2. Press `mainMod + /` for one slot and `mainMod + Shift + /` for two.
+   The layout changes immediately and remembers its ratio. On the Bluetooth
+   keyboard also check `Use two slots on focused display` in the shortcut palette.
+   Minimize the only spare window or move it to the other display. The slot stays
+   vacant until you explicitly select a window or a new window opens.
+   Hold `mainMod`, press `.` and then `/`. The ratio changes on release of the slash.
 3. Press `mainMod + H` to change the active display. Repeat with no slot window
    on the target display: its empty slot gets the Green frame even though native
-   keyboard focus cannot move there. The next app selection fills that slot.
+   keyboard focus cannot move there. Open `mainMod + ,` and check that its list
+   appears on that display. The next app selection fills that slot.
 4. Use `mainMod + P` to select a window already in a slot on the other display;
    its source slot becomes vacant and the replaced window remains native on the
    original display. Check `mainMod + S + P` for the other slot and its
    focused-application filter with `mainMod + F + S + P`.
-   Close a slot window with `mainMod + W`: a recent non-slot window refills it.
+   Close a slot window with `mainMod + W`. A recent visible non-slot window
+   on the same display refills it.
    With no replacement available, the side stays vacant until a normal window
    arrives. Other windows are neither minimized nor moved to Parking.
-5. Check `mainMod + F + app key` and Comma Selection: the chosen window fills the
-   intended slot, and Comma Selection accepts on `mainMod` release. Reload
-   Hammerspoon once more and confirm that the in-memory slot state resets. Click
-   an untracked native window and confirm that its frame remains unchanged and it
-   does not replace either retained slot. Then choose a two-slot entry through
-   `mainMod + /` and confirm that the clicked window becomes the first slot while
-   the former slot window fills the other side.
+5. Start Comma Selection with `mainMod + F + S + ,`. Release `F` and `S`,
+   keep holding `mainMod`, and cycle both ways. The filter and target slot stay fixed.
+   Use an arrow and release `mainMod` to accept the highlighted row. Repeat and press
+   `Esc` with `mainMod` held to cancel. Check `mainMod + F + K` with VS Code
+   closed and with a window open. The first launch goes straight into the target
+   slot. An existing window appears in the instance chooser.
+   Reload Hammerspoon and confirm that the in-memory slot state resets. Hover over
+   an untracked native window. It gains focus and keeps its geometry. Move the
+   pointer with a chooser open and confirm the chooser retains keyboard input.
 6. Open the macOS command palette with `mainMod + Shift + P` and select
-   `Choose one slot or a two-slot ratio`, then a layout entry and a window chooser
-   row. Confirm that both commands run and that canceling the catalog performs
+   `Use two slots on focused display`, then open the palette again and choose
+   a window selection command. Confirm that both run and that canceling the catalog performs
    no action. Confirm that `Reset window layout` appears with `MainMod + . → R`
    and runs directly. Check that Dot Mode `R` resets the layout without another
    chooser. `mainMod + Shift + R` lists configured commands. Run `Notify Hallo`
@@ -111,8 +112,8 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    moving focus from the original side. Then use `mainMod + Y` and confirm that
    the order is Play/Pause, Spotify, Next, Previous and Now Playing.
    Start playback in the Spotify Chrome PWA, focus another app, select each
-   player action and release all `mainMod` modifiers. The chooser closes and
-   macOS delivers the matching media key to the active player. The Spotify
+   player action and release `mainMod`. Check with another browser video active.
+   Only the Spotify PWA responds. The Spotify
    entry activates the installed PWA in the selected slot. Open `Y` with `F`
    and `S` held, release them while cycling, and choose Spotify. The instance
    chooser must target the other slot and retain focus on the original side.
@@ -126,7 +127,8 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    Reload Hammerspoon and confirm that the text and image still paste and the
    excluded item stays absent.
 9. In TextEdit, check `Ctrl+N/O/P` for New/Open/Print. In Chrome, check that
-   `Ctrl+P` still searches tabs and `Ctrl+T` opens a tab. `Ctrl+Click` on a link
+   `Ctrl+P` still searches tabs and `Ctrl+T` opens a tab. Find text with multiple
+   matches and navigate with `Ctrl+G` and `Ctrl+Shift+G`. `Ctrl+Click` on a link
    opens a background tab and `Ctrl+Shift+Click` activates the new tab. In VS
    Code, test `Ctrl+A/C/X/V/Z/Y` in Quick Open/search inputs and extension
    webview inputs such as Codex Chat using disposable text. Repeat the VS Code

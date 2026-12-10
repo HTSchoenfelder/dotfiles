@@ -27,7 +27,8 @@ function navigation.start()
   local sessionDesktop = dofile(config.paths.repository .. "/home/.config/zellij/desktop.lua")
   local kittyBundle = "net.kovidgoyal.kitty"
   local function chooserFactory() return Chooser.new(config.chooser) end
-  local gate = RequestGate.new()
+  local commaSelection = CommaSelection.new(chooserFactory)
+  local gate = RequestGate.new(function() commaSelection:cancel() end)
   local history = WindowHistory.new()
   history:start()
   local function rememberSession(window)
@@ -58,12 +59,12 @@ function navigation.start()
     launchPollIntervalSeconds = settings.launchPollIntervalSeconds,
   })
   local windowNavigation = WindowNavigation.new({
+    commaSelection = commaSelection,
     repository = repository,
     orchestrator = orchestrator,
     chooserFactory = chooserFactory,
     gate = gate,
   })
-  local commaSelection = CommaSelection.new(chooserFactory)
   local applicationGroups = ApplicationGroups.new({
     applications = applications,
     commaSelection = commaSelection,
@@ -139,9 +140,10 @@ function navigation.start()
   hs.hotkey.bind(config.hyper, "m", function() windowNavigation:focusNext() end)
   hs.hotkey.bind(config.hyper, "n", function() windowNavigation:rotatePositions() end)
   hs.hotkey.bind(config.hyper, "h", function() windowNavigation:focusOtherDisplay() end)
-  hs.hotkey.bind(config.hyper, "/",
-    function() windowNavigation:cycleLayout(commaSelection) end, nil,
-    function() windowNavigation:cycleLayout(commaSelection) end)
+  local function keepOne() windowNavigation:makeFocusedSingle() end
+  local function useTwo() windowNavigation:enableTwo() end
+  hs.hotkey.bind(config.hyper, "/", keepOne)
+  hs.hotkey.bind(shifted(config.hyper), "/", useTwo)
   hs.hotkey.bind(config.hyper, "w", function() windowNavigation:closeFocused() end)
   hs.hotkey.bind(config.hyper, "p", function()
     windowNavigation:chooseAny(
@@ -153,31 +155,7 @@ function navigation.start()
   local function windowCycle(direction, instancesOnly, mode)
     if instancesOnly == nil then instancesOnly = heldKeys:isDown(settings.filterKey) end
     mode = mode or (heldKeys:isDown(settings.otherSlotKey) and "other" or "focused")
-    local kind = (instancesOnly and "application_windows" or "windows") .. ":" .. mode
-    local currentSession = commaSelection.session
-    local generation = currentSession and currentSession.kind == kind
-      and currentSession.generation or gate:next()
-    local request = currentSession and currentSession.kind == kind
-      and currentSession.request or orchestrator:capture(mode, generation)
-    commaSelection:cycle(kind, direction, {
-      generation = generation,
-      load = function(done)
-        windowNavigation:commaItems(instancesOnly, function(items, focused)
-          local session = commaSelection.session
-          if session and session.kind == kind then
-            session.currentID = focused and focused.id
-          end
-          done(items)
-        end)
-      end,
-      onSelect = function(item)
-        windowNavigation:acceptComma(item.record, request)
-      end,
-    })
-    if commaSelection.session then
-      commaSelection.session.generation = generation
-      commaSelection.session.request = request
-    end
+    windowNavigation:cycle(direction, instancesOnly, mode)
   end
 
   hs.hotkey.bind(config.hyper, ",", function() windowCycle(1) end, nil, function() windowCycle(1) end)
@@ -220,8 +198,8 @@ function navigation.start()
     function() windowNavigation:rotatePositions() end)
   catalog.add("Navigation", "MainMod + H", "Focus other display",
     function() windowNavigation:focusOtherDisplay() end)
-  catalog.add("Windows", "MainMod + /", "Choose one slot or a two-slot ratio",
-    function() windowNavigation:cycleLayout(commaSelection) end)
+  catalog.add("Windows", "MainMod + /", "Keep focused slot only", keepOne)
+  catalog.add("Windows", "MainMod + Shift + /", "Use two slots on focused display", useTwo)
   catalog.add("Windows", "MainMod + W", "Close focused window",
     function() windowNavigation:closeFocused() end)
 

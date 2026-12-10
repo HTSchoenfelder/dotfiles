@@ -1,6 +1,18 @@
 local LayoutObserver = {}
 LayoutObserver.__index = LayoutObserver
 
+local function focusUnderPointer()
+  if next(hs.eventtap.checkMouseButtons()) then return end
+  local focused = hs.window.focusedWindow()
+  local app = focused and focused:application()
+  if focused and (not focused:isStandard() or (app and app:bundleID() == "org.hammerspoon.Hammerspoon")) then
+    return
+  end
+  local element = hs.axuielement.systemElementAtPosition(hs.mouse.absolutePosition())
+  local target = element and (element.AXWindow or element):asHSWindow()
+  if target and target:isStandard() and target ~= focused then target:focus() end
+end
+
 function LayoutObserver.new(callbacks, options, runtime)
   options = options or {}
   runtime = runtime or {}
@@ -27,6 +39,11 @@ function LayoutObserver.new(callbacks, options, runtime)
     },
     screenWatcherNew = runtime.screenWatcherNew or function(callback)
       return hs.screen.watcher.new(callback)
+    end,
+    pointerTapNew = runtime.pointerTapNew or function(callback)
+      local types = hs.eventtap.event.types
+      return hs.eventtap.new({types.mouseMoved, types.keyDown, types.leftMouseDown, types.rightMouseDown},
+        function(event) return callback(event:getType() == types.mouseMoved) end)
     end,
   }, LayoutObserver)
 end
@@ -78,10 +95,24 @@ function LayoutObserver:start()
     end
   end)
   self.screenWatcher = self.screenWatcherNew(self.callbacks.onScreensChanged):start()
+  self.pointerTap = self.pointerTapNew(function(moved)
+    if moved and not self.pointerTimer then
+      self.pointerTimer = self.after(self.delay, function()
+        self.pointerTimer = nil
+        focusUnderPointer()
+      end)
+    elseif not moved and self.pointerTimer then
+      self.pointerTimer:stop()
+      self.pointerTimer = nil
+    end
+    return false
+  end):start()
   return self
 end
 
 function LayoutObserver:stop()
+  if self.pointerTap then self.pointerTap:stop(); self.pointerTap = nil end
+  if self.pointerTimer then self.pointerTimer:stop(); self.pointerTimer = nil end
   if self.filter then self.filter:unsubscribeAll(); self.filter = nil end
   if self.screenWatcher then self.screenWatcher:stop(); self.screenWatcher = nil end
 end

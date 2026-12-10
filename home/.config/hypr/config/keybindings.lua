@@ -170,11 +170,12 @@ bind("SHIFT + R", open_commands, "Run configured command", "Launchers")
 local config_home = os.getenv("XDG_CONFIG_HOME")
     or (os.getenv("HOME") and os.getenv("HOME") .. "/.config")
 if config_home then
-    bind("V", hl.dsp.exec_cmd(process.command({
-        "lua",
-        config_directory .. "/lib/clipboard_history_picker.lua",
-        config_home .. "/clipse/clipboard_history.json",
-    })), "Paste from clipboard history", "Launchers")
+    bind("V", function()
+        local origin = hl.get_active_window()
+        local kitty = origin and settings.terminal_classes[origin.class:lower()]
+        process.spawn({ "lua", config_directory .. "/lib/clipboard_history_picker.lua",
+            config_home .. "/clipse/clipboard_history.json", kitty and "kitty" or "gui" })
+    end, "Paste from clipboard history", "Launchers")
 end
 local function select_windows(filtered, target)
     local application = filtered and focused_application() or nil

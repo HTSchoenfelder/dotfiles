@@ -112,9 +112,10 @@ session.orchestrator:enableTwo()
 assert(layout.wanted == 2 and layout.slots[2].windowID == 1)
 assert(session.focused() == parked)
 assert(left.raiseCount == 1 and left.focusCount == 0)
-session.orchestrator:enableTwo(session.first, 0.7)
+assert(layout.ratio == 0.5 and parked:frame().w == 492)
+session.orchestrator:toggleRatio()
 assert(layout.ratio == 0.7 and parked:frame().w == 689)
-session.orchestrator:enableTwo(session.first, 0.5)
+session.orchestrator:toggleRatio()
 assert(layout.ratio == 0.5 and parked:frame().w == 492)
 
 local minimizedRefill = fixture()
@@ -124,12 +125,16 @@ local minimizedCandidate = minimizedRefill.add(
 )
 minimizedRefill.focus(visibleMaster)
 minimizedRefill.rank[6] = 0
+local remoteCandidate = minimizedRefill.add(60, minimizedRefill.second)
+local hiddenCandidate = minimizedRefill.add(61, minimizedRefill.first, {visible = false})
 minimizedRefill.orchestrator:capture("focused", minimizedRefill.gate:next())
 minimizedRefill.orchestrator:enableTwo()
 local restored = minimizedRefill.orchestrator.layouts.first
-assert(restored.wanted == 2 and restored.slots[2].windowID == 6)
-assert(not minimizedCandidate.minimized and minimizedCandidate.visible)
-assert(minimizedCandidate.raiseCount == 1 and minimizedCandidate.focusCount == 0)
+assert(restored.wanted == 2 and restored.slots[2].windowID == nil)
+assert(minimizedCandidate.minimized and not hiddenCandidate.visible)
+assert(remoteCandidate:screen() == minimizedRefill.second)
+minimizedRefill.select(minimizedCandidate, "other")
+assert(restored.slots[2].windowID == 6 and not minimizedCandidate.minimized)
 assert(minimizedRefill.focused() == visibleMaster)
 
 local freshLayout = fixture()
@@ -187,6 +192,11 @@ local replacement = closing.add(13, closing.first)
 closing.rank[13] = 0
 closing.focus(master)
 closing.select(peer, "other")
+local close = master.close
+master.close = function() end -- A native save prompt keeps the window open.
+closing.orchestrator:closeFocused()
+assert(closing.orchestrator.layouts.first.slots[1].windowID == master:id())
+master.close = close
 closing.orchestrator:closeFocused()
 assert(closing.orchestrator.layouts.first.slots[1].windowID == 13)
 assert(closing.orchestrator.layouts.first.slots[2].windowID == 12)

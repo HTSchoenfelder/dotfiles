@@ -52,7 +52,7 @@ function shortcuts.start(services)
   local textLauncher = TextLauncher.new(services.chooserFactory)
   shortcuts.dotMode = DotMode.new({
     modifiers = config.hyper,
-    chooserFactory = services.chooserFactory,
+    beforeEnter = function() services.gate:next() end,
     overlays = overlays,
     textLauncher = textLauncher,
     resetLayout = function() services.orchestrator:resetFocused() end,

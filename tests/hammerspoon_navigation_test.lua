@@ -91,10 +91,13 @@ if hs then
   assert(shortcuts["MainMod + K"] == "Focus Code")
   assert(not shortcuts["MainMod + J"] and not shortcuts["MainMod + Shift + K"])
   assert(not shortcuts["MainMod + . → W"])
+  assert(shortcuts["MainMod + /"] == "Keep focused slot only")
+  assert(shortcuts["MainMod + Shift + /"] == "Use two slots on focused display")
+  assert(shortcuts["MainMod + . → /"] and not shortcuts["MainMod + . → M"])
 end
 
 local WindowNavigation = require("modules.window_navigation")
-local filtered
+local focusedRecord = {id = 10, bundleID = "a", screenID = "first"}
 local fakeRepository = {
   listAll = function(_, callback)
     callback({
@@ -104,20 +107,11 @@ local fakeRepository = {
     })
   end,
   focusedRecord = function()
-    return {id = 10, bundleID = "a", appName = "A", title = "One"}
+    return focusedRecord
   end,
   orderedByHistory = function(_, values) return values end,
   isUsable = function(_, candidate) return candidate ~= nil end,
 }
-local windowNavigation = WindowNavigation.new({
-  repository = fakeRepository,
-  gate = RequestGate.new(),
-  orchestrator = {},
-  allScreens = function() return {} end,
-})
-windowNavigation:commaItems(true, function(items) filtered = items end)
-assert(#filtered == 2 and filtered[1].id == 10 and filtered[2].id == 11)
-
 local chooserItems
 local filteredChooser = WindowNavigation.new({
   repository = fakeRepository,
@@ -125,7 +119,7 @@ local filteredChooser = WindowNavigation.new({
   orchestrator = {
     capture = function(_, mode, generation)
       assert(mode == "other")
-      return {generation = generation, screen = {}}
+      return {generation = generation, screenKey = "first", screen = {}}
     end,
     excluded = function() return nil end,
   },
@@ -136,22 +130,42 @@ local filteredChooser = WindowNavigation.new({
 filteredChooser:chooseAny("other", true)
 assert(#chooserItems == 2 and chooserItems[1].id == 10 and chooserItems[2].id == 11)
 
-local commaRecord = {id = 40, window = {}}
 local adoptedRecord, adoptedRequest
 local commaGate = RequestGate.new()
-local commaRequest = {generation = commaGate:next(), screenKey = "first", index = 1}
+local comma = {directions = {}}
+function comma:cycle(kind, direction, options)
+  self.directions[#self.directions + 1] = direction
+  if options then
+    self.session = {kind = kind}
+    self.options = options
+    options.load(function(items, currentID) self.items, self.currentID = items, currentID end)
+  end
+end
+local activeScreen = "first"
 local commaNavigation = WindowNavigation.new({
   repository = fakeRepository,
+  commaSelection = comma,
   gate = commaGate,
   orchestrator = {
-    adopt = function(_, record, request)
+    capture = function(_, mode, generation)
+      return {generation = generation, screenKey = activeScreen, screen = activeScreen, mode = mode}
+    end,
+    activate = function(_, record, request)
       adoptedRecord, adoptedRequest = record, request
     end,
   },
   allScreens = function() return {} end,
 })
-commaNavigation:acceptComma(commaRecord, commaRequest)
-assert(adoptedRecord == commaRecord and adoptedRequest == commaRequest)
+commaNavigation:cycle(1, true, "other")
+assert(#comma.items == 2 and comma.currentID == 10)
+commaNavigation:cycle(-1, false, "focused")
+assert(comma.directions[2] == -1 and #comma.items == 2 and commaGate:current() == 1)
+comma.options.onSelect(comma.items[2])
+assert(adoptedRecord.id == 11 and adoptedRequest.mode == "other")
+comma.session = nil
+activeScreen = "empty"
+commaNavigation:cycle(-1, false, "focused")
+assert(comma.options.screen == "empty" and #comma.items == 3 and comma.currentID == nil)
 
 local firstDisplay = {}
 function firstDisplay:getUUID() return "first" end
