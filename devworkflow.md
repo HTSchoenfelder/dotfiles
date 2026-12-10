@@ -80,7 +80,8 @@ the running sessions.
 On NixOS and macOS, start Kitty to attach to the last available regular Zellij
 session or create `terminal`. Run `dev` in a project to create its first
 development session. Inside Zellij, `Alt+P` reopens a known project and
-`Alt+Shift+S` opens the Session Manager.
+`Alt+Shift+S` opens the Session Manager. The home Stow step installs the shared
+session helper alongside the Zellij configuration.
 
 Closing the Kitty window detaches the client and keeps the panes running. The
 project registry keeps paths available after a reboot, when stopped projects

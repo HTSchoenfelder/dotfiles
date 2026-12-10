@@ -1,8 +1,8 @@
 hide_agent_reasoning = true
 model_verbosity = "low"
 service_tier = "priority"
-model = "gpt-6.2-sol"
-model_reasoning_effort = "xhigh"
+model = "gpt-6.2-astra"
+model_reasoning_effort = "ultra"
 
 [tui]
 theme = "catppuccin-mocha-soft-bold"
@@ -32,6 +32,9 @@ trust_level = "trusted"
 trust_level = "trusted"
 
 [projects."/home/henrik/projects/dev/raspi-home"]
+trust_level = "trusted"
+
+[projects."/home/henrik/GoogleDrive/Documents"]
 trust_level = "trusted"
 
 [marketplaces.openai-bundled]
@@ -74,26 +77,26 @@ enabled = true
 
 [mcp_servers.node_repl]
 args = []
-command = "/nix/store/m7az160rd0rv17kdpwfrms80sqk71wpg-chatgpt-26.1117.41037/lib/chatgpt/resources/cua_node/bin/node_repl"
-env_vars = ["BROWSER_USE_ACCESS_EXECUTOR_ID", "BROWSER_USE_ACCESS_PIPE_PATH", "BROWSER_USE_ACCESS_VERIFYING_IDENTITY"]
+command = "/nix/store/r1spvwcihq9ar26rxv1fj2j2y3d4v5ri-chatgpt-26.1123.101703/lib/chatgpt/resources/cua_node/bin/node_repl"
+env_vars = ["BROWSER_USE_ACCESS_EXECUTOR_ID", "BROWSER_USE_ACCESS_PIPE_PATH", "BROWSER_USE_ACCESS_VERIFYING_IDENTITY", "CODEX_APP_RUNTIME_CLI_PATH"]
 startup_timeout_sec = 120
 
 [mcp_servers.node_repl.env]
 NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS = "1000"
-NODE_REPL_NODE_MODULE_DIRS = "/nix/store/m7az160rd0rv17kdpwfrms80sqk71wpg-chatgpt-26.1117.41037/lib/chatgpt/resources/cua_node/lib/node_modules"
-NODE_REPL_NODE_PATH = "/nix/store/p6qz7sbyrk15sq92zqad72xvq3lg2r5r-nodejs-slim-24.22.2/bin/node"
-NODE_REPL_TRUSTED_CODE_PATHS = "/home/henrik/.codex:/nix/store/m7az160rd0rv17kdpwfrms80sqk71wpg-chatgpt-26.1117.41037/lib/chatgpt/resources/cua_node/lib/node_modules"
+NODE_REPL_NODE_MODULE_DIRS = "/nix/store/r1spvwcihq9ar26rxv1fj2j2y3d4v5ri-chatgpt-26.1123.101703/lib/chatgpt/resources/cua_node/lib/node_modules"
+NODE_REPL_NODE_PATH = "/nix/store/c3whhi07xzraxd4xz0q9ac8f0krcnda1-nodejs-slim-24.22.3/bin/node"
+NODE_REPL_TRUSTED_CODE_PATHS = "/home/henrik/.codex:/nix/store/r1spvwcihq9ar26rxv1fj2j2y3d4v5ri-chatgpt-26.1123.101703/lib/chatgpt/resources/cua_node/lib/node_modules"
 CODEX_HOME = "/home/henrik/.codex"
 BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab,mcpapps"
 BROWSER_USE_TINYSKY_ENABLED = "1"
 NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
 BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
-BROWSER_USE_CODEX_APP_VERSION = "26.1117.41037"
-NODE_REPL_TRUSTED_SERVICES = '{"browser":"/home/henrik/.codex/plugins/cache/openai-bundled/browser/26.1117.41037/scripts/browser-service.mjs"}'
-CODEX_CLI_PATH = "/nix/store/2vxifv3ljvk942xzmlbxzzj3bm0gwcpp-codex-0.171.0/bin/codex"
+BROWSER_USE_CODEX_APP_VERSION = "26.1123.101703"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"/home/henrik/.codex/plugins/cache/openai-bundled/browser/26.1123.101703/scripts/browser-service.mjs"}'
+CODEX_CLI_PATH = "/nix/store/s5rshypclmvxkjv92g82i376pfigbivj-codex-0.174.0/bin/codex"
 NODE_REPL_LAZY_TRUSTED_WORKER = "0"
 
 [desktop]
-conversationDetailMode = "STEPS_COMMANDS"
+conversationDetailMode = "STEPS_PROSE"
 worktree-upstream-refresh-mode = "best-effort"

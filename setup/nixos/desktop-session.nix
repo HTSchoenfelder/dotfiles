@@ -91,16 +91,34 @@ in
       // {
         enableDefaultPath = false;
       };
+    insync =
+      (graphicalSessionService "Insync cloud synchronization" "${pkgs.insync}/bin/insync start --no-daemon")
+      // {
+        enableDefaultPath = false;
+      };
+    kp-realtimesync =
+      lib.recursiveUpdate
+        (graphicalSessionService "KeePass RealTimeSync watcher" "${pkgs.freefilesync}/bin/RealTimeSync %h/kp/kp.ffs_real")
+        {
+          enableDefaultPath = false;
+          after = [
+            "graphical-session.target"
+            "ssh-agent.service"
+          ];
+          wants = [ "ssh-agent.service" ];
+          environment.SSH_AUTH_SOCK = "%t/ssh-agent";
+          unitConfig.ConditionPathExists = "%h/kp/kp.ffs_real";
+        };
     hyprpaper = hyprlandSessionService "Hyprland wallpaper daemon" "${pkgs.hyprpaper}/bin/hyprpaper";
     hypridle = hyprlandSessionService "Hyprland idle daemon" "${pkgs.hypridle}/bin/hypridle";
     clipse-text = clipboardService "text";
     clipse-images = clipboardService "image/png";
   };
 
-  # Explicit user services own these applets, including D-Bus activation for
-  # Blueman. Suppress the second startup path through the XDG generator.
+  # Suppress the XDG autostart entries for managed user services.
   environment.etc = {
     "xdg/autostart/blueman.desktop".text = disabledAutostart;
+    "xdg/autostart/insync.desktop".text = disabledAutostart;
     "xdg/autostart/nm-applet.desktop".text = disabledAutostart;
   };
 }

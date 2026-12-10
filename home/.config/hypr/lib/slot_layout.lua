@@ -186,30 +186,52 @@ function slot_layout.new(options)
         local source, source_index = locate(window)
         if request.target == "other" and source == state and source_index == state.focused then return false end
         local old = state.windows[index]
+        if not alive(old, state) then old = nil end
         if same(old, window) then return true end
         local original = hl.get_active_window()
         local retained_index = state.focused
         transaction(function()
             ratio_for(state)
-            prepare(window)
-            if old and alive(old, state) then
-                if source == state then
+            local origin = window.workspace.addressable_name
+            if old and source == state then
+                swap(window, old)
+                source.windows[source_index] = old
+            elseif old and origin ~= options.parking then
+                -- Keep both tiles in place until the displaced window moves to Parking.
+                swap(window, old)
+                local parked, err = pcall(options.move, old, options.parking)
+                if not parked then
                     swap(window, old)
-                    source.windows[source_index] = old
-                else
-                    options.move(window, state.workspace)
-                    options.move(old, options.parking)
-                    if source then
-                        source.windows[source_index] = nil
-                        source.revision = source.revision + 1
+                    if window.workspace.addressable_name ~= origin then
+                        options.move(window, origin)
+                        if source then order(source) end
                     end
+                    focus(original)
+                    error(err, 0)
                 end
             else
-                options.move(window, state.workspace)
-                if source then
-                    source.windows[source_index] = nil
-                    source.revision = source.revision + 1
+                local moved, err = pcall(function()
+                    -- A swap with Parking would skip the workspace move that refreshes Wayland suspension.
+                    if old then
+                        prepare(old)
+                        options.move(old, options.parking)
+                    end
+                    prepare(window)
+                    options.move(window, state.workspace)
+                end)
+                if not moved then
+                    if old and old.workspace.addressable_name ~= state.workspace then
+                        prepare(old)
+                        options.move(old, state.workspace)
+                        order(state)
+                    end
+                    focus(original)
+                    error(err, 0)
                 end
+            end
+            if source and (source ~= state or not old) then
+                source.windows[source_index] = nil
+                source.revision = source.revision + 1
             end
             state.windows[index] = window
             state.wanted = math.max(state.wanted, index)

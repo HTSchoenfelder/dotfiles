@@ -43,7 +43,17 @@ held `S` targets the other side, and Shift reverses cyclic selection. Closing a
 slot window refills it by focus history. On both platforms `mainMod + /` keeps
 one slot, `mainMod + Shift + /` requests two, and Dot Mode `/` toggles 70:30/50:50.
 
+On Hyprland, returning a window from Parking uses a workspace move to resume
+Wayland drawing. The displaced window moves out first so the workspace never
+needs a third tile during the switch.
+
 ## Nix configuration
+
+Use the NixOS and nix-darwin modules for persistent configuration they can
+express directly, including packages, services, autostart and desktop
+integration. Keep one persistent source for each setting. Keep application
+configuration in its native format where that is simpler to maintain, such as
+Hyprland and Hammerspoon Lua.
 
 Linux and macOS use independent flakes and lock files under `setup/nixos` and
 `setup/macos`. The NixOS flake defines the shared module stack once and supplies
@@ -136,16 +146,38 @@ of desktop processes without affecting the login shell or system services.
 | System socket / D-Bus activation | CUPS, PC/SC and UDisks2 |
 | User login / default target | The user D-Bus broker, SSH agent and GNOME Keyring login component |
 | User socket activation | PipeWire and PipeWire Pulse; PipeWire starts WirePlumber |
-| `graphical-session.target` | Dunst, the Polkit agent, NetworkManager and Blueman applets, Udiskie and Clipse clipboard watchers |
+| `graphical-session.target` | Dunst, the Polkit agent, NetworkManager and Blueman applets, Udiskie, Clipse clipboard watchers, Insync and KeePass RealTimeSync |
 | `hyprland-session.target` | Waybar, Hyprpaper and Hypridle |
 | D-Bus activation during the session | XDG Desktop Portal and its GTK, Hyprland and terminal file-chooser backends |
 | Hyprland Lua on explicit interaction | Short-lived launchers, screenshots, media commands and requested applications |
 
-NixOS declares packages and units; `systemd --user` supervises long-running
-desktop processes. Hyprland-specific daemons use the Hyprland target rather than
+NixOS declares packages and units. `systemd --user` supervises long-running
+desktop processes, including both sync services declared in
+`setup/nixos/desktop-session.nix`.
+Hyprland-specific daemons use the Hyprland target rather than
 direct compositor `exec` calls, so they start only with `start-hyprland`, restart
 on failure and stop with the compositor. Hyprland Lua owns compositor behavior
 and user-triggered actions, not daemon lifetime.
+
+## Google Drive sync on NixOS
+
+The `insync.service` user unit starts Insync with the graphical session.
+Insync's own **Run on startup** setting is off so systemd owns its lifecycle.
+On first setup, open Insync, connect Google Drive and choose a local Base Folder
+such as `~/GoogleDrive`. In **Cloud Selective Sync**,
+expand the Drive folder, select the subfolders you want locally and apply
+**2-way sync**. Selecting a parent folder includes all its children.
+
+Open the Base Folder in Nautilus to see sync status emblems and Insync context
+menu actions.
+
+## KeePass SFTP sync on NixOS
+
+The `kp-realtimesync.service` user unit starts `~/kp/kp.ffs_real` with the
+graphical session when that file exists. Unlock the KeePassXC database to load
+its SFTP key into the SSH agent. Waybar shows the RealTimeSync icon beside
+the tray while the watcher is active. FreeFileSync's run log shows the
+outcome of each sync.
 
 ## Shell editing
 
@@ -172,6 +204,7 @@ also works in Locked. Left/right crosses to the adjacent tab at the pane edge.
 `Alt+F` toggles floating panes in Zellij and moves forward one word in Zsh
 outside Zellij.
 Full pane borders with rounded corners highlight the focused pane.
+Zellij starts directly in the session after an update, with release notes disabled.
 On macOS, Kitty treats only left Option as terminal Alt; right Option remains
 available for AltGr characters and umlauts. Fully restart Kitty after changing
 this setting. See the [Zellij boundary](docs/keyboard-input.md#zellij-boundary)
@@ -197,7 +230,8 @@ focused terminal. Kitty opens the last available regular session or creates
 `terminal`. Closing the Kitty window detaches its client and leaves the pane
 processes running. Reopening a stopped project with `dev` or the project picker
 starts it from `dev.kdl`. Extra tabs and pane changes last for the lifetime of
-the project session.
+the project session. On Hyprland, the app launcher lists `Kitty` and the
+window chooser shows the app name alongside the title, as in `Kitty — terminal`.
 
 Both setup scripts link the home configuration with Stow. On an existing
 installation, run `stow --dir="$HOME/dotfiles" --target="$HOME" --no-folding home`
@@ -412,6 +446,10 @@ the focused instance, chooses another existing instance if available, and otherw
 does nothing when that app already has only the focused instance. If the app is
 not running, its window is placed only after it appears; failed or stale launches
 do not displace existing slot contents.
+
+Selecting an existing window replaces an occupied slot in place, keeping the
+other slot at its assigned size. Parking uses Monocle so joining or leaving its
+tabbed group keeps windows full width.
 
 ### Slot focus and contents
 

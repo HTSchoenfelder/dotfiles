@@ -201,14 +201,13 @@ function window_navigation.new(options, picker)
                     { timeout = 100, type = "oneshot" })
             end,
             find = function(callback) callback(list(terminal)[1]) end,
-            switch = function(kind) process.spawn({ desktop.launcher, "switch", kind }) end,
-            launch = function(kind, request)
-                process.spawn({ desktop.launcher, "start", kind },
+            switch = function() process.spawn({ desktop.launcher, "switch", "terminal" }) end,
+            launch = function(request)
+                process.spawn({ desktop.launcher, "start", "terminal" },
                     { workspace = request.workspace .. " silent", no_initial_focus = true })
             end,
-            finish = function(window, request, launched, superseded)
+            finish = function(window, request, launched)
                 if window then opening[window.address] = nil end
-                if superseded then return end
                 if request_is_current(request) then
                     if window then select(window, request)
                     else compositor.notify("Zellij session did not open.") end
@@ -219,10 +218,10 @@ function window_navigation.new(options, picker)
         })
     end
 
-    function navigation.session(kind, request_options)
+    function navigation.terminal_session(request_options)
         picker.cancel()
         local request = create_request(request_options)
-        if request then sessions.request(kind, request) end
+        if request then sessions.request(request) end
     end
 
     function navigation.focus_terminal()
@@ -235,10 +234,16 @@ function window_navigation.new(options, picker)
     local function select_window(application, windows, request, cycle_key, initial_index)
         local items = {}
         for _, window in ipairs(windows) do
+            local label = window.title ~= "" and window.title or window.class
+            if matches_application(window, terminal) then
+                label = "Kitty"
+                if window.title ~= "" and window.title:lower() ~= "kitty" then
+                    label = label .. " — " .. window.title
+                end
+            end
             items[#items + 1] = {
                 address = window.address,
-                label = (window.title ~= "" and window.title or window.class)
-                    .. (urgent[window.address] and " (urgent)" or ""),
+                label = label .. (urgent[window.address] and " (urgent)" or ""),
                 urgent = urgent[window.address] == true,
                 window = window,
             }

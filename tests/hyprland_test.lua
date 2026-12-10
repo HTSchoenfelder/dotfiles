@@ -37,14 +37,30 @@ local function test(name, callback)
     passed = passed + 1
 end
 
-test("app selection replaces only the focused slot with a parked MRU instance", function(session)
+test("app selection restores a parked instance by a workspace move without a third tile", function(session)
     local left = session.add("kitty", 1, 0)
     local right = session.add("obsidian", 1, 3)
     local keepass = session.add("org.keepassxc.KeePassXC", 10, 1)
     session.focus(left)
     session.press(modifier .. "O")
+    assert(#session.window_moves == 2, "Parking replacement must use two workspace moves")
+    local parked, restored = table.unpack(session.window_moves)
+    assert(parked.window == left and parked.workspace == "10")
+    assert(restored.window == keepass and restored.workspace == "1" and restored.tile_count == 2)
     assert(session.focused == keepass and keepass.workspace.id == 1 and keepass.layout.is_master)
     assert(left.workspace.id == 10 and right.workspace.id == 1 and not right.layout.is_master)
+end)
+
+test("a failed move from Parking returns the displaced window to its slot", function(session)
+    local left = session.add("kitty", 1, 0)
+    local right = session.add("obsidian", 1, 3)
+    local keepass = session.add("org.keepassxc.KeePassXC", 10, 1)
+    session.focus(left)
+    keepass.fail_move = true
+    local ok, err = pcall(session.press, modifier .. "O")
+    assert(not ok and err:find("Move failed", 1, true))
+    assert(session.focused == left and left.workspace.id == 1 and left.layout.is_master)
+    assert(right.workspace.id == 1 and not right.layout.is_master and keepass.workspace.id == 10)
 end)
 
 test("selecting a visible instance leaves its source display vacant", function(session)
@@ -95,6 +111,21 @@ test("workspace reset waits for Kitty to switch from a project to the regular se
     kitty.title = "test-terminal | Shell"
     session.flush(100)
     assert(session.focused == kitty and kitty.workspace.id == 1)
+end)
+
+test("K launches and reuses VS Code", function(session)
+    local browser = session.add("google-chrome", 1, 0)
+    session.focus(browser)
+    session.press(modifier .. "K")
+    assert(#session.commands == 1 and #session.commands[1].arguments == 1)
+    assert(session.commands[1].arguments[1] == "code")
+    local code = session.open_window("code", 1, 0)
+    session.flush()
+    assert(session.focused == code and browser.workspace.id == 10)
+    session.open_window("obsidian", 1, 0)
+    session.flush()
+    session.press(modifier .. "K")
+    assert(session.focused == code and #session.commands == 1)
 end)
 
 test("S app creates a second slot and retains the first slot focus", function(session)
@@ -420,6 +451,26 @@ test("existing urgent windows leave their source display slot vacant", function(
     assert(current.workspace.id == 10 and #session.orders["2"] == 0)
 end)
 
+test("cross-display selection replaces a tile without shrinking the remaining slot", function(session)
+    session.monitors[2].enabled = true
+    local left = session.add("kitty", 1, 0)
+    local right = session.add("obsidian", 1, 2)
+    local code = session.add("code", 2, 1)
+    session.focus(left)
+
+    local dispatch = hl.dispatch
+    hl.dispatch = function(action)
+        local result = dispatch(action)
+        assert(#session.orders["1"] == 2 and session.orders["1"][2] == right)
+        return result
+    end
+
+    session.press(modifier .. "P")
+    session.choose(picker_index(session, "code"))
+    assert(session.focused == code and code.workspace.id == 1 and code.layout.is_master)
+    assert(left.workspace.id == 10 and #session.orders["2"] == 0)
+end)
+
 test("existing floating urgent windows retain floating after moving", function(session)
     local current = session.add("code", 1, 0)
     local dialog = session.add("dialog", 10, 1)
@@ -616,6 +667,14 @@ test("P selects by MRU and S P targets the other slot", function(session)
     session.held.s = false
     session.press(modifier .. "P"); session.choose(1)
     assert(session.focused == other and other.layout.is_master and current.workspace.id == 1)
+end)
+
+test("the window chooser retains the Kitty app name alongside the session title", function(session)
+    local terminal = session.add("kitty", 10, 0)
+    terminal.title = "terminal"
+    session.press(modifier .. "P")
+    session.choose(picker_index(session, "Kitty — terminal"))
+    assert(session.focused == terminal and terminal.workspace.id == 1)
 end)
 
 test("F P filters the window chooser to the focused application", function(session)
@@ -911,7 +970,7 @@ test("primary and Parking workspaces remain persistent", function(session)
     assert(rules["1"].persistent and rules["1"].default_name == ""
         and rules["1"].monitor == "HDMI-A-1")
     assert(rules["10"].persistent and rules["10"].default_name == "󰮍"
-        and rules["10"].monitor == "HDMI-A-1")
+        and rules["10"].monitor == "HDMI-A-1" and rules["10"].layout == "monocle")
     assert(not rules["2"].persistent and rules["2"].monitor == "HDMI-A-2")
 end)
 
@@ -951,6 +1010,26 @@ test("dispatch failures stop navigation before focus changes", function(session)
     assert(not pcall(session.press, modifier .. "O"))
     assert(session.focused == nil and keepass.workspace.id == 2)
 end)
+
+for _, failure in ipairs({ "move", "group_toggle" }) do
+    test("failed parking restores the original tiles after " .. failure, function(session)
+        local current = session.add("kitty", 1, 0)
+        local incoming = session.add("org.keepassxc.KeePassXC", 2, 1)
+        session.add("obsidian", 10, 2)
+        session.focus(current)
+
+        local dispatch = hl.dispatch
+        hl.dispatch = function(action)
+            if action.kind == failure and (failure ~= "move" or action.arguments.workspace == "10") then
+                return { ok = false, error = "Parking failed" }
+            end
+            return dispatch(action)
+        end
+
+        assert(not pcall(session.press, modifier .. "O"))
+        assert(session.focused == current and current.workspace.id == 1 and incoming.workspace.id == 2)
+    end)
+end
 
 test("Ctrl shortcuts map browser actions to the focused Chrome window", function(session)
     local chrome = session.add("google-chrome", 1)
@@ -1085,9 +1164,9 @@ test("Shift P opens an actionable catalog with descriptions and right-aligned sh
     assert(labels:find("Show command palette%s+MainMod %+ Shift %+ P\n"))
     assert(labels:find("Run configured command%s+MainMod %+ Shift %+ R\n"))
     assert(labels:find("Paste from clipboard history%s+MainMod %+ V\n"))
-    assert(not labels:find("Fill other slot with Terminal session%s+MainMod %+ S %+ J\n"))
-    assert(not labels:find("Select Terminal session instance%s+MainMod %+ F %+ J\n"))
-    assert(not labels:find("Select Terminal session instance for other slot%s+MainMod %+ F %+ S %+ J\n"))
+    assert(labels:find("Fill other slot with VS Code%s+MainMod %+ S %+ K\n"))
+    assert(labels:find("Select VS Code instance%s+MainMod %+ F %+ K\n"))
+    assert(labels:find("Select VS Code instance for other slot%s+MainMod %+ F %+ S %+ K\n"))
     assert(labels:find("Select focused application window for other slot%s+MainMod %+ F %+ S %+ P\n"))
     assert(labels:find("Cycle application windows backwards for other slot%s+MainMod %+ F %+ S %+ Shift %+ ,\n"))
     assert(labels:find("Cycle workspaces by last focus", 1, true))
@@ -1219,7 +1298,7 @@ end)
 os.getenv = getenv
 for _, path in ipairs({
     project_registry .. "/test-project",
-    state_home .. "/zellij/desktop-project", state_home .. "/zellij/desktop-terminal",
+    state_home .. "/zellij/desktop-terminal",
     project_registry, state_home .. "/zellij", state_home,
 }) do
     os.remove(path)

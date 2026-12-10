@@ -153,7 +153,7 @@ for _, group in ipairs(settings.application_groups) do
 end
 local reset_workspaces = workspace_reset.new({
     workspaces = workspaces,
-    activate_terminal = function() windows.session("terminal", { replace_layout = true }) end,
+    activate_terminal = function() windows.terminal_session({ replace_layout = true }) end,
 })
 monitor_configuration.set_workspace_reconciler(reset_workspaces.restore_roles)
 

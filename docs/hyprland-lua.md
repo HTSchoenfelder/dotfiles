@@ -33,6 +33,8 @@ distinct window becomes available.
 “App Key” means a configured application or two-entry application group pressed
 with `mainMod`. Direct app keys are `K` for VS Code, `L` for Chrome, `;` for
 Obsidian and `O` for KeePassXC.
+The app launcher lists `Kitty`. The window chooser prefixes Kitty window titles
+with its app name, including when Zellij displays only a session name.
 Group key `I` cycles Google Chat then Google Meet. `U` cycles Gmail then Google
 Calendar. The groups use the same Rofi cycling
 and modifier-release acceptance as Comma Selection, and Shift reverses their
@@ -60,10 +62,16 @@ slot in workspace 1.
 per-display split preferences. Hyprland owns native window lifetime and master
 geometry. Window events trigger discrete placement/refill operations; there is no
 polling or permanent geometry/reflow loop. No third-party window manager, service
-or placeholder window is introduced. Parking windows share one hidden tabbed group
-so inactive clients retain usable geometry instead of being compressed into a
-large master stack. Hidden members of that Parking group remain eligible for MRU
-selection; hidden group members elsewhere remain excluded.
+or placeholder window is introduced. A selection from another display or hidden
+workspace swaps native layout targets before parking the displaced window,
+preserving the other slot's geometry. A selection from Parking moves the
+displaced window out first and then moves the selected window into the slot.
+The workspace move marks the returned Wayland window visible, and the destination
+never acquires a third tile. A failed move restores the previous slot occupant.
+Parking uses Monocle and one hidden tabbed group. Ungrouping and regrouping
+retain full-width geometry even while there are multiple layout targets. Hidden
+members of the Parking group remain eligible for MRU selection; hidden group
+members elsewhere remain excluded.
 
 Selection requests carry a named `focused` or `other` target rather than a
 placement boolean. This keeps filter and target state independent and leaves the
@@ -247,12 +255,14 @@ outside the current design.
 
 System installation and session-service ownership remain separate from desktop
 interaction. Replacing shell navigation does not imply replacing Nix setup scripts
-or moving session daemons into the compositor. Current portal, toolkit and user
-service ownership is declared in `setup/nixos/desktop-integration.nix` and
+or moving session daemons into the compositor. Portal, toolkit and user
+service configuration lives in `setup/nixos/desktop-integration.nix` and
 `setup/nixos/desktop-session.nix`. Waybar, Hyprpaper and Hypridle are wanted by
 `hyprland-session.target`, while general desktop helpers are wanted by
-`graphical-session.target`. `systemd --user` owns supervision for both groups;
-Hyprland Lua does not launch long-running session daemons directly.
+`graphical-session.target`. Insync and KeePass RealTimeSync follow
+`graphical-session.target` through the same NixOS session module.
+`systemd --user` supervises both groups, while Hyprland Lua handles compositor
+behavior and user actions.
 
 ## Validation
 

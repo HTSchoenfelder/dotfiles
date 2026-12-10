@@ -23,6 +23,7 @@
         "custom/updates",
         "pulseaudio",
         "pulseaudio#microphone",
+        "image#kp-sync",
         "tray"
     ],
     "hyprland/workspaces": {
@@ -71,6 +72,11 @@
     "tray": {
         "icon-size": 18,
         "spacing": 10
+    },
+    "image#kp-sync": {
+        "exec": "systemctl --user is-active --quiet kp-realtimesync.service && printf '%s\\n' '/run/current-system/sw/share/icons/hicolor/128x128/apps/RealTimeSync.png' 'KeePass RealTimeSync is running'",
+        "size": 18,
+        "interval": 10
     },
     "backlight": {
         "device": "intel_backlight",

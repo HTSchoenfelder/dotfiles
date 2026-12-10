@@ -59,6 +59,7 @@ tooltip label{
 #custom-updates,
 #pulseaudio,
 #network,
+#image.kp-sync:not(.empty),
 #tray,
 #workspaces,
 #backlight {

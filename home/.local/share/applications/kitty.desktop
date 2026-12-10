@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=kitty
+Name=Kitty
 GenericName=Terminal emulator
 Icon=kitty
 Exec=kitty-desktop focus

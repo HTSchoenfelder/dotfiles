@@ -164,12 +164,15 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    and stack are restored, and the moved tools retain their running state.
    Focus Finder and press `mainMod + J` and `mainMod + Shift + K`. Finder should
    keep focus and Kitty should keep its session. In Kitty, switch projects with
-   `Alt+P` and open the Session Manager with `Alt+Shift+S`. Reopen a stopped
-   project from the picker and confirm that the standard tools start.
+   `Alt+P` and open the Session Manager with `Alt+Shift+S`. Add an extra tab
+   in a disposable project and stop its session. Reopen it from the picker and
+   confirm that the standard tabs open and the tools start immediately.
+   Switch to a regular session, close Kitty and reopen it via `mainMod + R`.
+   Verify that Kitty reattaches to the same pane IDs.
    With a regular shell tab active in Kitty, open a project tool from VS Code.
    Toggle the same tool again and confirm that Kitty returns to that shell tab.
-   Open VS Code through `mainMod + R`, focus another app and press `mainMod + K`.
-   Verify that VS Code regains focus and `mainMod + F + K` offers its windows.
+   Press `mainMod + K` with VS Code closed, then again with another app focused.
+   Check `F + K` for instance selection and `S + K` for the other slot.
 10. In KeePassXC, use a disposable database with dummy credentials and TOTP.
     Check `Ctrl+B/C/U/T/Y` (username/password/URL/TOTP/password plus TOTP),
     `Ctrl+Shift+B/C/T` (visibility/show TOTP), `Ctrl+F`, new/edit/clone entry,
