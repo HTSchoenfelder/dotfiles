@@ -45,15 +45,20 @@ The macOS architecture is:
 
 The active design is documented in `docs/macos-window-management.md`.
 
-System and session ownership stays explicit:
+## Configuration ownership
 
-- NixOS owns packages and system services.
-- `systemd --user` owns long-running desktop processes.
+- Use the existing NixOS and nix-darwin modules for persistent configuration
+  whenever Nix can express it directly. This includes packages, system and user
+  services, autostart, and desktop integration.
+- Keep one persistent source for each setting, including while a Nix rebuild or
+  activation is pending.
+- Keep native application configuration in its own files where that is simpler
+  to maintain, including Hyprland and Hammerspoon Lua.
+- NixOS declares long-running desktop services in
+  `setup/nixos/desktop-session.nix`. `systemd --user` supervises them.
+- NixOS declares desktop integration in `setup/nixos/desktop-integration.nix`.
 - Hyprland owns compositor behavior, bindings, window rules and compositor events.
 - Shell and terminal behavior stays independent of Hyprland where practical.
-
-The active NixOS ownership is defined in `setup/nixos/desktop-integration.nix` and
-`setup/nixos/desktop-session.nix`.
 
 ## Hyprland
 

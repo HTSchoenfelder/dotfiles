@@ -255,12 +255,14 @@ outside the current design.
 
 System installation and session-service ownership remain separate from desktop
 interaction. Replacing shell navigation does not imply replacing Nix setup scripts
-or moving session daemons into the compositor. Current portal, toolkit and user
-service ownership is declared in `setup/nixos/desktop-integration.nix` and
+or moving session daemons into the compositor. Portal, toolkit and user
+service configuration lives in `setup/nixos/desktop-integration.nix` and
 `setup/nixos/desktop-session.nix`. Waybar, Hyprpaper and Hypridle are wanted by
 `hyprland-session.target`, while general desktop helpers are wanted by
-`graphical-session.target`. `systemd --user` owns supervision for both groups;
-Hyprland Lua does not launch long-running session daemons directly.
+`graphical-session.target`. Insync and KeePass RealTimeSync follow
+`graphical-session.target` through the same NixOS session module.
+`systemd --user` supervises both groups, while Hyprland Lua handles compositor
+behavior and user actions.
 
 ## Validation
 

@@ -51,6 +51,12 @@ needs a third tile during the switch.
 
 ## Nix configuration
 
+Use the NixOS and nix-darwin modules for persistent configuration they can
+express directly, including packages, services, autostart and desktop
+integration. Keep one persistent source for each setting. Keep application
+configuration in its native format where that is simpler to maintain, such as
+Hyprland and Hammerspoon Lua.
+
 Linux and macOS use independent flakes and lock files under `setup/nixos` and
 `setup/macos`. The NixOS flake defines the shared module stack once and supplies
 host-specific hardware and hostname modules for `desktop`, `notebook` and `qemu`.
@@ -139,32 +145,38 @@ of desktop processes without affecting the login shell or system services.
 | System socket / D-Bus activation | CUPS, PC/SC and UDisks2 |
 | User login / default target | The user D-Bus broker, SSH agent and GNOME Keyring login component |
 | User socket activation | PipeWire and PipeWire Pulse; PipeWire starts WirePlumber |
-| `graphical-session.target` | Dunst, the Polkit agent, NetworkManager and Blueman applets, Udiskie and Clipse clipboard watchers |
+| `graphical-session.target` | Dunst, the Polkit agent, NetworkManager and Blueman applets, Udiskie, Clipse clipboard watchers, Insync and KeePass RealTimeSync |
 | `hyprland-session.target` | Waybar, Hyprpaper and Hypridle |
 | D-Bus activation during the session | XDG Desktop Portal and its GTK, Hyprland and terminal file-chooser backends |
 | Hyprland Lua on explicit interaction | Short-lived launchers, screenshots, media commands and requested applications |
 
-NixOS declares packages and units; `systemd --user` supervises long-running
-desktop processes. Hyprland-specific daemons use the Hyprland target rather than
+NixOS declares packages and units. `systemd --user` supervises long-running
+desktop processes, including both sync services declared in
+`setup/nixos/desktop-session.nix`.
+Hyprland-specific daemons use the Hyprland target rather than
 direct compositor `exec` calls, so they start only with `start-hyprland`, restart
 on failure and stop with the compositor. Hyprland Lua owns compositor behavior
 and user-triggered actions, not daemon lifetime.
 
 ## Google Drive sync on NixOS
 
-After rebuilding and signing in again, open Insync, connect Google Drive and
-choose a local Base Folder such as `~/GoogleDrive`. In **Cloud Selective Sync**,
+The `insync.service` user unit starts Insync with the graphical session.
+Insync's own **Run on startup** setting is off so systemd owns its lifecycle.
+On first setup, open Insync, connect Google Drive and choose a local Base Folder
+such as `~/GoogleDrive`. In **Cloud Selective Sync**,
 expand the Drive folder, select the subfolders you want locally and apply
 **2-way sync**. Selecting a parent folder includes all its children.
 
 Open the Base Folder in Nautilus to see sync status emblems and Insync context
-menu actions. Insync handles the sync in the background after you start it.
+menu actions.
 
 ## KeePass SFTP sync on NixOS
 
-Waybar shows the RealTimeSync icon beside the tray while the
-`kp-realtimesync.service` session service is active. The icon indicates that the
-watcher is running. FreeFileSync's run log shows the outcome of each sync.
+The `kp-realtimesync.service` user unit starts `~/kp/kp.ffs_real` with the
+graphical session when that file exists. Unlock the KeePassXC database to load
+its SFTP key into the SSH agent. Waybar shows the RealTimeSync icon beside
+the tray while the watcher is active. FreeFileSync's run log shows the
+outcome of each sync.
 
 ## Shell editing
 
