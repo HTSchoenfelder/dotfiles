@@ -95,6 +95,16 @@ test("K focuses VS Code and J and Shift+K have no desktop binding", function(ses
     assert(not session.bindings[modifier .. "J"] and not session.bindings[modifier .. "SHIFT + K"])
 end)
 
+for _, class in ipairs({ "md.obsidian.Obsidian", "obsidian" }) do
+    test("semicolon reuses an open Obsidian window with class " .. class, function(session)
+        local current = session.add("code", 1, 0)
+        local obsidian = session.add(class, 10, 1)
+        session.focus(current)
+        session.press(modifier .. "semicolon")
+        assert(session.focused == obsidian and obsidian.workspace.id == 1 and #session.commands == 0)
+    end)
+end
+
 test("workspace reset waits for Kitty to switch from a project to the regular session", function(session)
     local record = assert(io.open(project_registry .. "/test-project", "w"))
     record:write(project_path, "\n")
@@ -372,21 +382,15 @@ test("external floating dialogs and overlays do not replace the current slot", f
 end)
 
 test("modal and portal dialogs float and center through window rules", function(session)
-    local modal, portal, picker
+    local modal, portal
     for _, candidate in ipairs(session.window_rules) do
         if candidate.name == "center-modal-dialogs" then modal = candidate end
         if candidate.name == "center-portal-dialogs" then portal = candidate end
-        if candidate.name == "yazi-overlays" then picker = candidate end
     end
     assert(modal and modal.match.modal and modal.float and modal.center)
     assert(portal and portal.match.initial_class == "^xdg-desktop-portal-gtk$"
         and portal.float and portal.center and portal.max_size[1] == 1280
         and portal.max_size[2] == 760)
-    assert(picker and picker.match.initial_class == "^yazi-(file-picker|overlay)$"
-        and picker.float and picker.center and picker.size[1] == 1280
-        and picker.size[2] == 760 and picker.border_size == 0
-        and picker.group == "deny"
-        and picker.no_shortcuts_inhibit)
 end)
 
 test("new tiled urgent windows move to the active workspace and receive focus", function(session)

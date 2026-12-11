@@ -28,18 +28,6 @@ hl.window_rule({
 })
 
 hl.window_rule({
-    name = "yazi-overlays",
-    -- Keep the old class working until the installed portal wrapper is rebuilt.
-    match = { initial_class = "^yazi-(file-picker|overlay)$" },
-    float = true,
-    center = true,
-    size = { 1280, 760 },
-    border_size = 0,
-    group = "deny",
-    no_shortcuts_inhibit = true,
-})
-
-hl.window_rule({
     name = "project-overlays",
     match = { initial_class = "^project-overlay-.*$" },
     float = true,

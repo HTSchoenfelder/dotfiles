@@ -148,7 +148,7 @@ of desktop processes without affecting the login shell or system services.
 | User socket activation | PipeWire and PipeWire Pulse; PipeWire starts WirePlumber |
 | `graphical-session.target` | Dunst, the Polkit agent, NetworkManager and Blueman applets, Udiskie, Clipse clipboard watchers, Insync and KeePass RealTimeSync |
 | `hyprland-session.target` | Waybar, Hyprpaper and Hypridle |
-| D-Bus activation during the session | XDG Desktop Portal and its GTK, Hyprland and terminal file-chooser backends |
+| D-Bus activation during the session | XDG Desktop Portal and its GTK and Hyprland backends |
 | Hyprland Lua on explicit interaction | Short-lived launchers, screenshots, media commands and requested applications |
 
 NixOS declares packages and units. `systemd --user` supervises long-running
@@ -237,7 +237,6 @@ Both setup scripts link the home configuration with Stow. On an existing
 installation, run `stow --dir="$HOME/dotfiles" --target="$HOME" --no-folding home`
 and quit Kitty fully once to load its desktop socket. Zellij reattaches to the
 existing sessions.
-The NixOS rebuild switches the Yazi portal to the shared window.
 
 `Alt+P` searches known projects by name or path, including stopped projects.
 `Alt+,` jumps back to the previous Zellij session, and `Alt+Shift+S` opens the
@@ -279,13 +278,7 @@ For image previews, start Yazi through the `y` shell wrapper. Inside Zellij
 the wrapper opens Yazi directly in a Kitty tab so image previews work. The
 wrapper waits for the tab to close and uses Yazi's final directory. `q` changes
 the calling shell to that directory. `Q` exits without changing it. Move
-selected files with `x`, navigate to the destination and press `p`. Portal
-file dialogs also use a temporary Kitty tab. In a portal Save File picker,
-navigate with `h`, `j`, `k` and `l`, then press `Enter`. Yazi opens a
-`Save as:` input initialized with the application's
-suggested filename and returns that path without creating a placeholder file.
-An existing destination requires overwrite confirmation. `Q` cancels. Folder
-selection uses `q` to accept the current directory and `Q` to cancel.
+selected files with `x`, navigate to the destination and press `p`.
 
 `!` opens a blocking shell in the current directory, `g r` moves to the current
 Git repository root and `Esc` cancels create and rename inputs immediately. The
@@ -500,18 +493,12 @@ Urgent regular windows, whether newly opened or already present, move to the
 current workspace and receive focus. Tiled windows enter the focused slot;
 floating windows keep floating and center after moving. A window already on the
 current workspace only receives focus. Explicit app launches still honor `S`
-focus retention. Modal dialogs and GTK portal dialogs float and center. Portal
-file-open, folder and save requests use Yazi in a temporary tab in the shared
-Kitty window. Open requests support single, multiple and directory selection. Save
-requests start in the suggested directory; `Enter` prompts for a filename and
-returns the resulting path without creating a temporary destination. The
-terminal chooser is D-Bus activated and uses Kitty's existing slot. Applications
-that bypass the XDG FileChooser portal retain their native dialogs. macOS uses
-its native Open and Save panels. GTK portal dialogs keep the
-same maximum size so a GTK fallback such as VS Code's Open File dialog does
-not stretch to the full display height. The terminal chooser service receives
-the generated `/etc/xdg` configuration path explicitly because its Nix package
-otherwise searches only its immutable store sysconfdir. Pending urgent windows
+focus retention. Modal dialogs and GTK portal dialogs float and center.
+Applications using the XDG FileChooser portal get graphical GTK open, folder
+and save dialogs. NixOS selects this backend in
+`setup/nixos/desktop-integration.nix`. GTK portal dialogs are limited to
+1280×760. Applications that handle file selection directly use their native
+dialogs. macOS uses its native Open and Save panels. Pending urgent windows
 appear in the `mainMod + P` and Comma Selection window lists
 with a green border and a searchable
 `(urgent)` suffix. Focus clears urgency, so an automatically focused window

@@ -33,6 +33,7 @@ distinct window becomes available.
 “App Key” means a configured application or two-entry application group pressed
 with `mainMod`. Direct app keys are `K` for VS Code, `L` for Chrome, `;` for
 Obsidian and `O` for KeePassXC.
+The Obsidian key reuses native Wayland and legacy Obsidian windows.
 The app launcher lists `Kitty`. The window chooser prefixes Kitty window titles
 with its app name, including when Zellij displays only a session name.
 Group key `I` cycles Google Chat then Google Meet. `U` cycles Gmail then Google
@@ -85,16 +86,10 @@ remembered vacancy or replace their original focused slot. Floating utility
 windows/dialogs, hidden group members outside the Parking container, special
 workspaces and project overlays are excluded from slot selection and refill.
 
-Modal windows open floating and centered. XDG FileChooser requests and the
-interactive `y` wrapper launch Yazi in a temporary tab in the shared Kitty window.
-The wrapper waits for Yazi to exit so it can return the selected files or current
-directory. The floating window rule covers portal wrappers from earlier NixOS
-generations until the next rebuild. The GTK rule remains for
-applications that bypass the FileChooser portal or use other GTK portal
-interfaces; a live VS Code `Open File` request otherwise asked for the display's
-full height after becoming floating. The termfilechooser service receives the
-generated `/etc/xdg` config through an explicit `--config` argument because the
-Nix package's compiled sysconfdir points inside its immutable store path. Every
+Modal windows open floating and centered. NixOS selects the graphical GTK
+backend for XDG FileChooser requests in `setup/nixos/desktop-integration.nix`.
+The GTK portal rule centers its dialogs and limits their size to 1280×760.
+Applications that handle file selection directly use their native dialogs. Every
 regular window that requests urgency, including an existing window on another
 workspace, moves to the active workspace and receives focus. Tiled windows enter
 the focused slot;
