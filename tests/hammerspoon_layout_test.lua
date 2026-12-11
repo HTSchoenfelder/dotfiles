@@ -18,6 +18,7 @@ local function fixture()
     function screen:frame() return {x = self.x, y = 0, w = 1000, h = 800} end
   end
   local windows, focused, rank = {}, nil, {}
+  local timers, effects = {}, 0
   local application = {isHidden = function() return false end,
     bundleID = function() return "example.app" end}
   local function add(id, screen, options)
@@ -30,11 +31,29 @@ local function fixture()
     function window:frame() return self.currentFrame end
     function window:application() return application end
     function window:isMinimized() return self.minimized end
-    function window:unminimize() self.minimized = false; self.visible = true end
-    function window:focus() self.focusCount = self.focusCount + 1; focused = self end
-    function window:raise() self.raiseCount = self.raiseCount + 1 end
-    function window:close() self.closed = true; windows[id] = nil; if focused == self then focused = nil end end
+    function window:unminimize()
+      effects = effects + 1
+      self.minimized = false
+      self.visible = true
+    end
+    function window:focus()
+      effects = effects + 1
+      self.focusCount = self.focusCount + 1
+      focused = self
+    end
+    function window:raise() effects = effects + 1; self.raiseCount = self.raiseCount + 1 end
+    function window:destroy()
+      self.closed = true
+      windows[id] = nil
+      if focused == self then focused = nil end
+    end
+    function window:close()
+      effects = effects + 1
+      self:destroy()
+      return true
+    end
     function window:setFrameWithWorkarounds(frame)
+      effects = effects + 1
       self.currentFrame = frame
       self.display = frame.x >= 1000 and secondScreen or firstScreen
     end
@@ -45,9 +64,10 @@ local function fixture()
   local repository = {
     focusedWindow = function() return focused end,
     isUsable = function(_, window) return window and not window.closed end,
-    recordForID = function(_, id)
-      local window = windows[id]
-      return window and {id = id, window = window, screen = window:screen(),
+    windowsByID = function() return windows end,
+    recordForID = function(self, id) return self:record(windows[id]) end,
+    record = function(_, window)
+      return window and {id = window:id(), window = window, screen = window:screen(),
         screenID = window:screen():getUUID(), minimized = window.minimized,
         visible = window.visible}
     end,
@@ -65,24 +85,45 @@ local function fixture()
       return records
     end,
   }
-  local filter = {subscribe = function() end, unsubscribeAll = function() end}
+  local filter = {}
+  function filter:subscribe(event, callback) self[event] = callback end
+  function filter:unsubscribeAll() self.focused = nil end
   local watcher = {start = function(self) return self end, stop = function() end}
-  hs = {printf = function() end}
+  hs = {printf = function() end, axuielement = {
+    windowElement = function(window)
+      return {isValid = function() return not window.closed end}
+    end,
+  }}
   local gate = RequestGate.new()
-  local orchestrator = LayoutOrchestrator.new(repository, gate, {gap = 5, restoreDelaySeconds = 0}, {
-    after = function(_, callback) callback() end,
+  local orchestrator = LayoutOrchestrator.new(repository, gate, {gap = 5}, {
+    after = function(_, callback)
+      local timer = {fire = callback, stop = function(self) self.stopped = true end}
+      timers[#timers + 1] = timer
+      return timer
+    end,
     mainScreen = function() return firstScreen end,
     filterNew = function() return filter end,
-    screenWatcherNew = function() return watcher end,
-    events = {created = "created", destroyed = "destroyed", focused = "focused",
-      moved = "moved", notInCurrentSpace = "notInCurrentSpace", notVisible = "notVisible"},
-  })
+    screenWatcherNew = function(callback) watcher.callback = callback; return watcher end,
+    events = {focused = "focused"},
+  }):start()
+  local function runTimers()
+    local pending = timers
+    timers = {}
+    for _, timer in ipairs(pending) do
+      if not timer.stopped then timer.fire() end
+    end
+  end
   local function select(window, mode)
     orchestrator:activate({id = window:id(), window = window}, orchestrator:capture(mode, gate:next()))
   end
   return {first = firstScreen, second = secondScreen, add = add, select = select,
     focus = function(window) focused = window end, focused = function() return focused end,
-    rank = rank, gate = gate, orchestrator = orchestrator}
+    rank = rank, gate = gate, orchestrator = orchestrator, runTimers = runTimers,
+    effects = function() return effects end,
+    emit = function(event, window)
+      if filter[event] then filter[event](window, nil, event) end
+    end,
+    screensChanged = watcher.callback}
 end
 
 local session = fixture()
@@ -134,6 +175,7 @@ assert(restored.wanted == 2 and restored.slots[2].windowID == nil)
 assert(minimizedCandidate.minimized and not hiddenCandidate.visible)
 assert(remoteCandidate:screen() == minimizedRefill.second)
 minimizedRefill.select(minimizedCandidate, "other")
+minimizedRefill.runTimers()
 assert(restored.slots[2].windowID == 6 and not minimizedCandidate.minimized)
 assert(minimizedRefill.focused() == visibleMaster)
 
@@ -151,7 +193,8 @@ nativeFocus.orchestrator:capture("focused", nativeFocus.gate:next())
 local untracked = nativeFocus.add(8, nativeFocus.first)
 local nativeFrame = untracked:frame()
 nativeFocus.focus(untracked)
-nativeFocus.orchestrator:_validateFocus()
+nativeFocus.emit("focused", untracked)
+nativeFocus.runTimers()
 local nativeLayout = nativeFocus.orchestrator.layouts.first
 assert(nativeLayout.wanted == 1 and nativeLayout.slots[1].windowID == 7)
 assert(nativeFocus.orchestrator:_slotForWindow(8) == nil)
@@ -167,7 +210,8 @@ singleNative.focus(previous)
 singleNative.orchestrator:capture("focused", singleNative.gate:next())
 local clicked = singleNative.add(10, singleNative.first)
 singleNative.focus(clicked)
-singleNative.orchestrator:_validateFocus()
+singleNative.emit("focused", clicked)
+singleNative.runTimers()
 singleNative.orchestrator:keepOnly()
 assert(singleNative.orchestrator.layouts.first.slots[1].windowID == 10)
 assert(clicked:frame().w == 990 and singleNative.focused() == clicked)
@@ -193,11 +237,13 @@ closing.rank[13] = 0
 closing.focus(master)
 closing.select(peer, "other")
 local close = master.close
-master.close = function() end -- A native save prompt keeps the window open.
+master.close = function() return true end -- A native save prompt keeps the window open.
 closing.orchestrator:closeFocused()
+closing.runTimers()
 assert(closing.orchestrator.layouts.first.slots[1].windowID == master:id())
 master.close = close
 closing.orchestrator:closeFocused()
+closing.runTimers()
 assert(closing.orchestrator.layouts.first.slots[1].windowID == 13)
 assert(closing.orchestrator.layouts.first.slots[2].windowID == 12)
 assert(closing.focused() == replacement)
@@ -211,6 +257,7 @@ local state = vacant.orchestrator.layouts.first
 assert(state.wanted == 2 and state.slots[2].windowID == nil)
 assert(current:frame().w == 990)
 vacant.orchestrator:closeFocused()
+vacant.runTimers()
 assert(state.wanted == 2 and state.slots[1].windowID == nil
   and state.slots[2].windowID == nil)
 assert(vacant.orchestrator:layoutSnapshot().first.active)
@@ -229,17 +276,6 @@ assert(exchange.orchestrator.layouts.first.slots[1].windowID == 32)
 assert(exchange.orchestrator.layouts.second.slots[1].windowID == nil)
 assert(remoteWindow:screen() == exchange.first and localWindow:screen() == exchange.first)
 
-local newlyOpened = fixture()
-local initial = newlyOpened.add(41, newlyOpened.first)
-newlyOpened.focus(initial)
-newlyOpened.orchestrator:capture("focused", newlyOpened.gate:next())
-newlyOpened.orchestrator:enableTwo()
-local incoming = newlyOpened.add(42, newlyOpened.first)
-newlyOpened.orchestrator:_created(incoming)
-assert(newlyOpened.orchestrator.layouts.first.slots[2].windowID == 42)
-assert(newlyOpened.orchestrator.layouts.first.slots[1].windowID == 41)
-assert(newlyOpened.focused() == initial)
-
 local emptyScreen = fixture()
 local original = emptyScreen.add(51, emptyScreen.first)
 emptyScreen.focus(original)
@@ -253,14 +289,100 @@ emptyScreen.select(selected, "focused")
 assert(selected:screen() == emptyScreen.second)
 assert(emptyScreen.orchestrator.layouts.second.slots[1].windowID == 52)
 
-local externalClose = fixture()
-local prior = externalClose.add(61, externalClose.first)
-local nextWindow = externalClose.add(62, externalClose.first)
-externalClose.focus(prior)
-externalClose.orchestrator:capture("focused", externalClose.gate:next())
-prior:close()
-externalClose.orchestrator:_validateLifecycle(prior)
-assert(externalClose.orchestrator.layouts.first.slots[1].windowID == 62)
-assert(externalClose.focused() == nextWindow)
+-- Capture and focus navigation can run before any geometry has been requested.
+local focusOnly = fixture()
+local here = focusOnly.add(61, focusOnly.first)
+local there = focusOnly.add(62, focusOnly.second)
+local nativeHere, nativeThere = here:frame(), there:frame()
+focusOnly.focus(here)
+focusOnly.orchestrator:focusNext()
+focusOnly.orchestrator:capture("focused", focusOnly.gate:next())
+assert(focusOnly.effects() == 0)
+focusOnly.orchestrator:switchScreen(focusOnly.second)
+assert(focusOnly.focused() == there and there.focusCount == 1)
+assert(here:frame() == nativeHere and there:frame() == nativeThere)
+
+-- A native open, click or display change can update state, never another window.
+local opened = fixture()
+local initial = opened.add(41, opened.first)
+opened.focus(initial)
+opened.orchestrator:enableTwo()
+local before = opened.effects()
+local incoming = opened.add(42, opened.first)
+opened.emit("created", incoming)
+opened.focus(incoming)
+opened.emit("focused", incoming)
+opened.runTimers()
+assert(opened.effects() == before and opened.focused() == incoming)
+assert(opened.orchestrator.layouts.first.slots[2].windowID == nil)
+opened.screensChanged()
+opened.runTimers()
+assert(opened.effects() == before and opened.focused() == incoming)
+
+-- Losing a window externally preserves its peer's focus and split geometry.
+for _, event in ipairs({"closed", "minimized", "hidden", "moved"}) do
+  local native = fixture()
+  local peer = native.add(1, native.first)
+  local removed = native.add(2, native.first)
+  native.add(3, native.first)
+  native.focus(peer)
+  native.select(removed, "other")
+  native.focus(removed)
+  native.emit("focused", removed)
+  native.runTimers()
+  local splitFrame = peer:frame()
+  local effectCount = native.effects()
+  if event == "closed" then
+    removed:destroy()
+    native.emit("destroyed", removed)
+  elseif event == "moved" then
+    removed.currentFrame = {x = 30, y = 40, w = 450, h = 350}
+    native.emit("moved", removed)
+  else
+    removed.minimized = event == "minimized"
+    removed.visible = false
+    native.emit("notVisible", removed)
+  end
+  native.focus(peer)
+  native.emit("focused", peer)
+  native.runTimers()
+  assert(native.effects() == effectCount and native.focused() == peer, event)
+  native.orchestrator:focusNext()
+  assert(native.orchestrator.layouts.first.slots[2].windowID == nil, event)
+  assert(native.effects() == effectCount and peer:frame() == splitFrame, event)
+end
+
+-- A delayed native close belongs to a single close shortcut.
+for _, nextAction in ipairs({"wait", "minimize", "new request", "switch display", "focus peer"}) do
+  local pending = fixture()
+  local master = pending.add(1, pending.first)
+  local peer = pending.add(2, pending.first)
+  local spare = pending.add(3, pending.first)
+  pending.focus(master)
+  pending.select(peer, "other")
+  master.close = function() return true end
+  pending.orchestrator:closeFocused()
+  assert(pending.focused() == master and pending.orchestrator.layouts.first.slots[1].windowID == 1)
+  if nextAction == "new request" then
+    pending.orchestrator:capture("focused", pending.gate:next())
+  elseif nextAction == "switch display" then
+    pending.orchestrator:switchScreen(pending.second)
+  elseif nextAction == "focus peer" then
+    pending.orchestrator:focusNext()
+  end
+  if nextAction == "minimize" then
+    master.minimized, master.visible = true, false
+  else
+    master:destroy()
+  end
+  local effectCount = pending.effects()
+  pending.runTimers()
+  if nextAction == "wait" then
+    assert(pending.orchestrator.layouts.first.slots[1].windowID == 3)
+    assert(pending.focused() == spare)
+  else
+    assert(pending.effects() == effectCount, nextAction)
+  end
+end
 
 print("Hammerspoon slot layout tests passed")

@@ -30,18 +30,20 @@ and Zellij navigation.
 
 Hammerspoon is the only macOS workflow and window-management process. It owns
 shortcuts, modes, choosers, application intentions, MRU state, MIDI integration,
-passive two-slot geometry and layout-slot frames through native windows.
-It changes frames only for explicit actions and does not use AeroSpace, Stage
-Manager, Mission Control or Spaces. JankyBorders remains an optional two-state
-alternative but must not run alongside Hammerspoon's window frames. See the
-[macOS window-management architecture](docs/macos-window-management.md) and
+two-slot geometry and layout-slot frames through native windows. Hammerspoon
+changes an application's window focus, stacking order, position or size only
+when a navigation keybinding requests it. It observes native focus for selection
+history. Use JankyBorders only with Hammerspoon's window frames disabled.
+See the [macOS window-management architecture](docs/macos-window-management.md),
+[navigation plan](docs/macos-navigation-plan.md) and
 [optional appearance layer](docs/macos-appearance.md).
 
 Both platforms retain one or two slots per display, including temporary vacancies.
 App and window selection replaces a slot; held `F` filters application instances,
-held `S` targets the other side, and Shift reverses cyclic selection. Closing a
-slot window refills it by focus history. On both platforms `mainMod + /` keeps
-one slot, `mainMod + Shift + /` requests two, and Dot Mode `/` toggles 70:30/50:50.
+held `S` targets the other side, and Shift reverses cyclic selection.
+`mainMod + W` closes and refills a slot by focus history. Hyprland also refills
+on external closes. On both platforms `mainMod + /` keeps one slot,
+`mainMod + Shift + /` requests two, and Dot Mode `/` toggles 70:30/50:50.
 
 On Hyprland, returning a window from Parking uses a workspace move to resume
 Wayland drawing. The displaced window moves out first so the workspace never
@@ -390,22 +392,25 @@ in `~/Library/Application Support/Hammerspoon/clipboard.sqlite3`. Selecting an
 entry restores its pasteboard formats and pastes into the originating window.
 Capture skips configured password managers and concealed or transient items.
 
-The application launcher also places an existing app window into the captured
-focused slot. A newly launched normal window follows the same active-display
-state when its native window appears.
+The application launcher places an existing app window into the captured
+focused slot. When launching an app by bundle ID, it waits for that app's
+window and uses the same slot. Windows opened from the Dock, Finder or an
+app's own controls use native macOS placement.
 
-Non-slot windows stay in place. A close refills the vacated side from visible
-non-slot windows on the same display in MRU order. A vacancy is remembered until
-a window is available. Explicit selection can restore a minimized window. Background slot
-placement raises its window without changing native focus or MRU order.
+`mainMod + W` refills the vacated side from visible non-slot windows on the same
+display in MRU order. Closing via the title bar or an application's own shortcut,
+or minimizing a window, leaves its side vacant. Use `mainMod + Shift + /` to
+request a refill or select a window for the vacant side. Explicit selection can
+restore a minimized window. Background slot placement raises its window while
+preserving native focus and MRU order.
 Selecting an occupant on the same display swaps the two slot contents. Selecting
 one from another display leaves its source slot vacant and the replaced window
 untracked on its original display. Native macOS focus cannot move to an empty
 display, so the active frame and subsequent app selection follow Hammerspoon's
 retained display state instead.
 
-Keyboard focus follows the pointer over normal windows. Hovering keeps their
-geometry and slot membership. A direct layout action can adopt the focused window.
+macOS owns click-to-focus. Moving the pointer alone preserves keyboard focus.
+A direct layout action can adopt the focused window.
 
 ## Hyprland quick reference
 

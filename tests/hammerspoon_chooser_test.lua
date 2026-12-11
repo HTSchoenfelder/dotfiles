@@ -17,6 +17,7 @@ function instance:show() return self end
 
 hs = {
   chooser = {
+    globalCallback = function() error("dismissing the chooser must preserve native focus") end,
     new = function(callback)
       nativeCallback = callback
       return instance
@@ -27,6 +28,7 @@ hs = {
 }
 
 local Chooser = require("modules.chooser")
+assert(hs.chooser.globalCallback == nil)
 local chooser = Chooser.new({
   dark = true,
   foregroundColor = {name = "foreground"},

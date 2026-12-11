@@ -74,8 +74,10 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
 2. Press `mainMod + /` for one slot and `mainMod + Shift + /` for two.
    The layout changes immediately and remembers its ratio. On the Bluetooth
    keyboard also check `Use two slots on focused display` in the shortcut palette.
-   Minimize the only spare window or move it to the other display. The slot stays
-   vacant until you explicitly select a window or a new window opens.
+   Minimize the only spare window before requesting two slots. Open a new
+   window from the Dock or the application's File menu. Check that it keeps
+   its native size and position. Select it with `mainMod + S + P` to fill the
+   other side.
    Hold `mainMod`, press `.` and then `/`. The ratio changes on release of the slash.
 3. Press `mainMod + H` to change the active display. Repeat with no slot window
    on the target display: its empty slot gets the Green frame even though native
@@ -87,17 +89,26 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    focused-application filter with `mainMod + F + S + P`.
    Close a slot window with `mainMod + W`. A recent visible non-slot window
    on the same display refills it.
-   With no replacement available, the side stays vacant until a normal window
-   arrives. Other windows are neither minimized nor moved to Parking.
+   Repeat with a spare visible window but close via the title bar. The spare
+   and surviving slot window must keep their frames. Repeat with the native
+   minimize button and by dragging a slot window. After dragging, press
+   `mainMod + /` on that window to adopt it as the single slot.
 5. Start Comma Selection with `mainMod + F + S + ,`. Release `F` and `S`,
    keep holding `mainMod`, and cycle both ways. The filter and target slot stay fixed.
    Use an arrow and release `mainMod` to accept the highlighted row. Repeat and press
    `Esc` with `mainMod` held to cancel. Check `mainMod + F + K` with VS Code
    closed and with a window open. The first launch goes straight into the target
-   slot. An existing window appears in the instance chooser.
-   Reload Hammerspoon and confirm that the in-memory slot state resets. Hover over
-   an untracked native window. It gains focus and keeps its geometry. Move the
-   pointer with a chooser open and confirm the chooser retains keyboard input.
+   slot. An existing window appears in the instance chooser. During a cold
+   launch, select another existing app before the requested window appears.
+   The late window must not displace the second selection.
+   Reload Hammerspoon and confirm that the in-memory slot state resets while
+   application windows retain their positions and sizes. Focus one window,
+   hover over another, then type into the first. Only a native click should
+   transfer input to the other window. Repeat with a chooser open and confirm
+   that it retains keyboard input while the pointer moves. Click a different
+   app window while the chooser is open and verify that the clicked window
+   keeps keyboard focus and its frame. Reopen the chooser, highlight a
+   different window and press `Esc`. The selection should be discarded.
 6. Open the macOS command palette with `mainMod + Shift + P` and select
    `Use two slots on focused display`, then open the palette again and choose
    a window selection command. Confirm that both run and that canceling the catalog performs

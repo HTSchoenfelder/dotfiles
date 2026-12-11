@@ -43,7 +43,7 @@ source = "/home/henrik/.codex/.tmp/bundled-marketplaces/openai-bundled"
 
 [marketplaces.openai-primary-runtime]
 source_type = "local"
-source = "/home/henrik/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime"
+source = "/Users/schoenfeldeh/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime"
 
 [plugins."browser@openai-bundled"]
 enabled = true
@@ -77,25 +77,29 @@ enabled = true
 
 [mcp_servers.node_repl]
 args = []
-command = "/nix/store/r1spvwcihq9ar26rxv1fj2j2y3d4v5ri-chatgpt-26.1123.101703/lib/chatgpt/resources/cua_node/bin/node_repl"
+command = "/Applications/Nix Apps/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"
 env_vars = ["BROWSER_USE_ACCESS_EXECUTOR_ID", "BROWSER_USE_ACCESS_PIPE_PATH", "BROWSER_USE_ACCESS_VERIFYING_IDENTITY", "CODEX_APP_RUNTIME_CLI_PATH"]
 startup_timeout_sec = 120
 
 [mcp_servers.node_repl.env]
 NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS = "1000"
-NODE_REPL_NODE_MODULE_DIRS = "/nix/store/r1spvwcihq9ar26rxv1fj2j2y3d4v5ri-chatgpt-26.1123.101703/lib/chatgpt/resources/cua_node/lib/node_modules"
-NODE_REPL_NODE_PATH = "/nix/store/c3whhi07xzraxd4xz0q9ac8f0krcnda1-nodejs-slim-24.22.3/bin/node"
-NODE_REPL_TRUSTED_CODE_PATHS = "/home/henrik/.codex:/nix/store/r1spvwcihq9ar26rxv1fj2j2y3d4v5ri-chatgpt-26.1123.101703/lib/chatgpt/resources/cua_node/lib/node_modules"
-CODEX_HOME = "/home/henrik/.codex"
+NODE_REPL_NODE_MODULE_DIRS = "/Applications/Nix Apps/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules"
+NODE_REPL_NODE_PATH = "/Applications/Nix Apps/ChatGPT.app/Contents/Resources/cua_node/bin/node"
+NODE_REPL_TRUSTED_CODE_PATHS = "/Users/schoenfeldeh/.codex:/Applications/Nix Apps/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules"
+CODEX_HOME = "/Users/schoenfeldeh/.codex"
 BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab,mcpapps"
 BROWSER_USE_TINYSKY_ENABLED = "1"
-NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
-NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
+NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = "Control the in-app browser in conjunction with the Browser Plugin."
+NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = "Control the Chrome browser in conjunction with the Chrome Plugin. Prefer this method of controlling Chrome over alternatives (such as Computer Use) unless the user explicitly mentions an alternative."
 BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
-BROWSER_USE_CODEX_APP_VERSION = "26.1123.101703"
-NODE_REPL_TRUSTED_SERVICES = '{"browser":"/home/henrik/.codex/plugins/cache/openai-bundled/browser/26.1123.101703/scripts/browser-service.mjs"}'
-CODEX_CLI_PATH = "/nix/store/s5rshypclmvxkjv92g82i376pfigbivj-codex-0.174.0/bin/codex"
+BROWSER_USE_CODEX_APP_VERSION = "26.1120.50957"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/schoenfeldeh/.codex/plugins/cache/openai-bundled/browser/26.1120.50957/scripts/browser-service.mjs"}'
+CODEX_CLI_PATH = "/Applications/Nix Apps/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
 NODE_REPL_LAZY_TRUSTED_WORKER = "0"
+
+[mcp_servers.cua_repl]
+command = "/Applications/Nix Apps/ChatGPT.app/Contents/MacOS/ChatGPT"
+enabled = false
 
 [desktop]
 conversationDetailMode = "STEPS_PROSE"

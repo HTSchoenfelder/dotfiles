@@ -81,6 +81,7 @@ assert(activated == nil)
 activated = nil
 local staleGeneration = gate:next()
 gate:next()
+records = {}
 appNavigation:_waitForWindow({bundleID = "example.app"}, {request = {generation = staleGeneration}})
 assert(activated == nil)
 
@@ -92,10 +93,9 @@ appNavigation._launch = function(_, _, _, _, callback)
   finishLaunch = callback
 end
 local application = {bundleID = "example.app"}
-records = {}
 chooserShown = nil
 appNavigation:activate(application, "focused", true)
-appNavigation:activate(application, "other", true)
+appNavigation:activate({bundleID = application.bundleID, path = "/Applications/Example.app"}, "other", true)
 assert(launchCount == 1 and activated == nil)
 records = {launchedWindow}
 finishLaunch(true)

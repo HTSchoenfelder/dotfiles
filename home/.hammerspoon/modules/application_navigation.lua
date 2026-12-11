@@ -71,7 +71,8 @@ function ApplicationNavigation:_launch(application, running, generation, callbac
     return
   end
 
-  local arguments = {"-g", "-b", application.bundleID}
+  local arguments = application.path and {"-g", "-a", application.path}
+    or {"-g", "-b", application.bundleID}
   local task
   task = hs.task.new("/usr/bin/open", function(exitCode)
     self.launchTasks[generation] = nil
@@ -85,10 +86,7 @@ function ApplicationNavigation:_launch(application, running, generation, callbac
 end
 
 function ApplicationNavigation:_finishLaunch(application)
-  self.pendingLaunches[application] = nil
-  for pending in pairs(self.pendingLaunches) do
-    if pending.bundleID == application.bundleID then return end
-  end
+  self.pendingLaunches[application.bundleID] = nil
   self.orchestrator:expectBundle(application.bundleID, false)
 end
 
@@ -96,6 +94,10 @@ function ApplicationNavigation:_waitForWindow(application, launch)
   local deadline = hs.timer.secondsSinceEpoch() + self.timeout
   local function poll()
     local request = launch.request
+    if not self.gate:isCurrent(request.generation) then
+      self:_finishLaunch(application)
+      return
+    end
     self.repository:listForBundle(application.bundleID, function(windows)
       if #windows > 0 then
         self:_finishLaunch(application)
@@ -135,13 +137,13 @@ function ApplicationNavigation:activate(application, mode, chooseInstance, reque
       return
     end
 
-    local pending = self.pendingLaunches[application]
+    local pending = self.pendingLaunches[application.bundleID]
     if pending then
       pending.request = request
       return
     end
     local launch = {request = request}
-    self.pendingLaunches[application] = launch
+    self.pendingLaunches[application.bundleID] = launch
     local running = hs.application.get(application.bundleID)
     self.orchestrator:expectBundle(application.bundleID, true)
     self:_launch(application, running, generation, function(launched)

@@ -20,7 +20,7 @@ function LayoutOrchestrator.new(repository, gate, options, runtime)
   options, runtime = options or {}, runtime or {}
   local self = setmetatable({
     repository = repository, gate = gate, layouts = {}, listeners = {},
-    activeKey = nil, pendingBundles = {}, pendingCreated = {}, gap = options.gap or 0,
+    activeKey = nil, pendingBundles = {}, gap = options.gap or 0,
     frameTolerance = options.frameTolerance or 2,
     restoreDelay = options.restoreDelaySeconds or 0.08,
     after = runtime.after or function(delay, callback) hs.timer.doAfter(delay, callback) end,
@@ -28,9 +28,6 @@ function LayoutOrchestrator.new(repository, gate, options, runtime)
   }, LayoutOrchestrator)
   self.observer = LayoutObserver.new({
     onFocus = function() self:_validateFocus() end,
-    onMove = function(window) self:_validateMove(window) end,
-    onLifecycle = function(window) self:_validateLifecycle(window) end,
-    onCreated = function(window) self:_created(window) end,
     onScreensChanged = function() self:clearAll() end,
   }, options, runtime)
   return self
@@ -61,20 +58,43 @@ function LayoutOrchestrator:_window(id)
   return record and record.window
 end
 
+-- Check retained occupants when a navigation command needs them. A vacancy
+-- discovered here changes bookkeeping only.
+function LayoutOrchestrator:_refreshSlots()
+  local windows
+  local changed = false
+  for key, layout in pairs(self.layouts) do
+    for _, slot in ipairs(layout.slots) do
+      if slot.windowID then
+        windows = windows or self.repository:windowsByID()
+        local record = self.repository:record(windows[slot.windowID])
+        if not record or record.screenID ~= key or not record.visible or record.minimized
+            or not sameFrame(record.window:frame(), slot.frame, self.frameTolerance) then
+          slot.windowID = nil
+          layout.revision = layout.revision + 1
+          changed = true
+        end
+      end
+    end
+  end
+  if changed then self:_notify() end
+end
+
 function LayoutOrchestrator:_layout(screen)
   if not screen then return end
+  self:_refreshSlots()
   local key = self:_key(screen)
   local layout = self.layouts[key]
   if not layout then
-    layout = {screen = screen, slots = {{windowID = nil}}, wanted = 1,
+    local slot = {frame = planner.frames(screen:frame(), 1, self.gap)[1]}
+    layout = {screen = screen, slots = {slot}, wanted = 1,
       focusedSlot = 1, ratio = 0.7, revision = 0}
     self.layouts[key] = layout
-    local focused = self.repository.focusedWindow()
-    if focused and focused:screen() and self:_key(focused:screen()) == key
-        and self.repository:isUsable(focused) then
-      layout.slots[1].windowID = tonumber(focused:id())
+    local focused = self.repository:record(self.repository.focusedWindow())
+    if WindowRepository.isSlotCandidate(focused) and focused.screenID == key then
+      slot.windowID = focused.id
+      slot.frame = copy(focused.window:frame())
     end
-    self:_reflow(layout)
   else
     layout.screen = screen
   end
@@ -163,7 +183,11 @@ function LayoutOrchestrator:_prepare(window, callback)
   local restored = false
   if application and application:isHidden() then application:unhide(); restored = true end
   if window:isMinimized() then window:unminimize(); restored = true end
-  if restored then self.after(self.restoreDelay, callback) else callback() end
+  if restored then
+    self.after(self.restoreDelay, function() callback(true) end)
+  else
+    callback(false)
+  end
 end
 
 function LayoutOrchestrator:_available(screen, exceptID)
@@ -186,17 +210,18 @@ function LayoutOrchestrator:capture(mode, generation)
   local screen = self:activeScreen()
   local layout, key = self:_layout(screen)
   if not layout then return end
-  if not self.activeKey then self.activeKey = key; self:_notify() end
+  self.activeKey = key
+  self:_notify()
   local focused = self.repository.focusedWindow()
   return {generation = generation, screen = screen, screenKey = key,
     index = mode == "other" and 3 - layout.focusedSlot or layout.focusedSlot,
-    focusedSlot = layout.focusedSlot, revision = layout.revision,
+    layout = layout, focusedSlot = layout.focusedSlot, revision = layout.revision,
     originalID = focused and tonumber(focused:id()), mode = mode or "focused"}
 end
 
 function LayoutOrchestrator:_current(request)
   local layout = request and self.layouts[request.screenKey]
-  return layout and self.gate:isCurrent(request.generation)
+  return layout and layout == request.layout and self.gate:isCurrent(request.generation)
     and self.activeKey == request.screenKey and layout.revision == request.revision
     and layout.focusedSlot == request.focusedSlot
 end
@@ -211,38 +236,14 @@ function LayoutOrchestrator:expectBundle(bundleID, enabled)
   self.pendingBundles[bundleID] = enabled and true or nil
 end
 
-function LayoutOrchestrator:_created(window)
-  local id = window and tonumber(window:id())
-  if not id or self:_slotForWindow(id) then return end
-  local ok, title = pcall(window.title, window)
-  if ok and not WindowRepository.isSlotCandidate({title = title}) then return end
-  local layout = self.activeKey and self.layouts[self.activeKey]
-  if not layout then return end
-  local request = {generation = self.gate:current(), screen = layout.screen,
-    screenKey = self.activeKey, index = layout.focusedSlot,
-    focusedSlot = layout.focusedSlot, revision = layout.revision, mode = "focused"}
-  for index = 1, layout.wanted do
-    if not layout.slots[index].windowID then request.index = index; break end
-  end
-  if request.index ~= layout.focusedSlot then request.mode = "other" end
-  local focused = self.repository.focusedWindow()
-  request.originalID = focused and tonumber(focused:id())
-  self.pendingCreated[id] = true
-  self.after(self.restoreDelay, function()
-    self.pendingCreated[id] = nil
-    local record = self.repository:recordForID(id)
-    if record and not self.pendingBundles[record.bundleID]
-        and WindowRepository.isSlotCandidate(record) then
-      self:activate(record, request)
-    end
-  end)
-end
-
 function LayoutOrchestrator:activate(target, request, callback)
   callback = callback or function() end
   if not WindowRepository.isSlotCandidate(target) or not target.window
       or not self:_current(request) then return end
-  self:_prepare(target.window, function()
+  self:_refreshSlots()
+  if not self:_current(request) then return end
+  self:_prepare(target.window, function(restored)
+    if restored then self:_refreshSlots() end
     if not self:_current(request) or not self.repository:isUsable(target.window) then return end
     local layout = self.layouts[request.screenKey]
     local index = request.index
@@ -256,7 +257,6 @@ function LayoutOrchestrator:activate(target, request, callback)
     end
     if request.mode == "other" and source == layout
         and sourceIndex == layout.focusedSlot then return end
-    local original = self:_window(request.originalID) or self.repository.focusedWindow()
     local old = layout.slots[index] and layout.slots[index].windowID
     layout.slots[index] = layout.slots[index] or {windowID = nil}
     layout.slots[index].windowID = target.id
@@ -271,6 +271,7 @@ function LayoutOrchestrator:activate(target, request, callback)
     if source and source ~= layout then self:_reflow(source) end
     self:_reflow(layout)
     if request.mode == "other" then
+      local original = self:_window(request.originalID) or self.repository.focusedWindow()
       self:_raise(target.window)
       if original and original ~= target.window then
         if original:screen() and self:_key(original:screen()) ~= request.screenKey then
@@ -320,12 +321,10 @@ function LayoutOrchestrator:_refill(layout, index, closedID, focusReplacement)
 end
 
 function LayoutOrchestrator:_focusedCandidate(layout)
-  local focused = self.repository.focusedWindow()
-  if not focused or not self.repository:isUsable(focused)
-      or self:_key(focused:screen()) ~= self:_key(layout.screen) then return end
-  local id = tonumber(focused:id())
-  local record = id and self.repository:recordForID(id)
-  if WindowRepository.isSlotCandidate(record) then return id end
+  local record = self.repository:record(self.repository.focusedWindow())
+  if WindowRepository.isSlotCandidate(record) and record.screenID == self:_key(layout.screen) then
+    return record.id
+  end
 end
 
 function LayoutOrchestrator:keepOnly(screen)
@@ -418,6 +417,7 @@ function LayoutOrchestrator:switchScreen(screen)
             and not record.minimized and record.visible ~= false
             and not self:_slotForWindow(record.id) then
           layout.slots[1].windowID = record.id
+          layout.slots[1].frame = copy(record.window:frame())
           layout.revision = layout.revision + 1
           break
         end
@@ -429,7 +429,6 @@ function LayoutOrchestrator:switchScreen(screen)
     window = self:_window(layout.slots[3 - layout.focusedSlot].windowID)
     if window then layout.focusedSlot = 3 - layout.focusedSlot end
   end
-  self:_reflow(layout)
   self:_focus(window)
   self:_notify()
 end
@@ -437,65 +436,44 @@ end
 function LayoutOrchestrator:closeFocused()
   local focused = self.repository.focusedWindow()
   if not self.repository:isUsable(focused) then return end
+  self:_refreshSlots()
   local id = tonumber(focused:id())
-  local layout, index = self:_slotForWindow(id)
+  local layout, index, key = self:_slotForWindow(id)
   local screen = focused:screen()
   if self.activeKey and screen and self.activeKey ~= self:_key(screen) then return end
-  focused:close()
-  if layout and not self.repository:recordForID(id) then self:_vacate(layout, index, id, true) end
-end
+  if not layout then focused:close(); return end
 
-function LayoutOrchestrator:_vacate(layout, index, id, focused)
-  if layout.slots[index].windowID ~= id then return end
-  layout.slots[index].windowID = nil
-  layout.revision = layout.revision + 1
-  self.after(self.restoreDelay, function()
-    self:_refill(layout, index, id, focused and self.activeKey == self:_key(layout.screen))
-  end)
+  local element = hs.axuielement.windowElement(focused)
+  local generation, revision = self.gate:current(), layout.revision
+  local focusedSlot = layout.focusedSlot
+  if not focused:close() or not element then return end
+  local function refillIfClosed()
+    if not self.gate:isCurrent(generation) or self.layouts[key] ~= layout
+        or self.activeKey ~= key or layout.revision ~= revision
+        or layout.focusedSlot ~= focusedSlot or layout.slots[index].windowID ~= id then return end
+    if element:isValid() ~= false then return false end
+    layout.slots[index].windowID = nil
+    layout.revision = layout.revision + 1
+    layout.focusedSlot = index
+    self:_refill(layout, index, id, true)
+    return true
+  end
+  if refillIfClosed() == false then self.after(self.restoreDelay, refillIfClosed) end
 end
 
 function LayoutOrchestrator:_validateFocus()
-  local focused = self.repository.focusedWindow()
-  if not focused or not self.repository:isUsable(focused) then return end
-  if not WindowRepository.isSlotCandidate(self.repository:recordForID(focused:id())) then return end
-  if self.pendingCreated[tonumber(focused:id())] then return end
-  local application = focused:application()
-  local bundleID = application and application:bundleID()
-  if bundleID and self.pendingBundles[bundleID] then return end
-  if self.ignoreFocusID == tonumber(focused:id()) then
+  local focused = self.repository:record(self.repository.focusedWindow())
+  if not WindowRepository.isSlotCandidate(focused) or not focused.screenID then return end
+  if self.pendingBundles[focused.bundleID] then return end
+  if self.ignoreFocusID == focused.id then
     self.ignoreFocusID = nil
     return
   end
-  local screen = focused:screen()
-  local key = self:_key(screen)
-  if not key then return end
+  local key = focused.screenID
   self.activeKey = key
-  local source, index = self:_slotForWindow(focused:id())
+  local source, index = self:_slotForWindow(focused.id)
   if source and source == self.layouts[key] then source.focusedSlot = index end
   self:_notify()
-end
-
-function LayoutOrchestrator:_validateMove(window)
-  local id = window and tonumber(window:id())
-  local layout, index = self:_slotForWindow(id)
-  if not layout then return end
-  local slot = layout.slots[index]
-  if not sameFrame(window:frame(), slot.frame, self.frameTolerance) then
-    slot.windowID = nil
-    layout.revision = layout.revision + 1
-    self:_notify()
-  end
-end
-
-function LayoutOrchestrator:_validateLifecycle(window)
-  local id = window and tonumber(window:id())
-  local layout, index = self:_slotForWindow(id)
-  if not layout then return end
-  local record = self.repository:recordForID(id)
-  if not record or record.minimized or record.visible == false then
-    self:_vacate(layout, index, id,
-      self.activeKey == self:_key(layout.screen) and layout.focusedSlot == index)
-  end
 end
 
 function LayoutOrchestrator:clearScreen(screen)

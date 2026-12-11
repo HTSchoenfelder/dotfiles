@@ -1,5 +1,4 @@
 local catalog = require("shortcut_catalog")
-local WindowRepository = require("modules.window_repository")
 
 local Launcher = {}
 Launcher.__index = Launcher
@@ -35,10 +34,9 @@ function Launcher.new(options)
     modifiers = options.modifiers,
     gate = options.gate,
     orchestrator = options.orchestrator,
-    repository = options.repository,
+    applications = options.applications,
     task = nil,
     chooser = nil,
-    generation = 0,
   }, Launcher)
 end
 
@@ -71,19 +69,17 @@ function Launcher:_choices(output)
 end
 
 function Launcher:toggle()
-  if self.gate then self.gate:next() end
+  local generation = self.gate:next()
   if self.chooser and self.chooser:isVisible() then
     self.chooser:hide()
     return
   end
-  local request = self.orchestrator and self.orchestrator:capture(
-    "focused", self.gate:current())
-  self.generation = self.generation + 1
-  local generation = self.generation
+  local request = self.orchestrator:capture("focused", generation)
   if self.task and self.task:isRunning() then self.task:terminate() end
-  self.task = hs.task.new("/usr/bin/mdfind", function(exitCode, stdout, stderr)
-    self.task = nil
-    if generation ~= self.generation then return end
+  local task
+  task = hs.task.new("/usr/bin/mdfind", function(exitCode, stdout, stderr)
+    if self.task == task then self.task = nil end
+    if not self.gate:isCurrent(generation) then return end
     if exitCode ~= 0 then
       hs.notify.new({title = "Application launcher", informativeText = stderr}):send()
       return
@@ -91,24 +87,18 @@ function Launcher:toggle()
     local choices = self:_choices(stdout)
     self.chooser = self.chooserFactory()
     self.chooser:show(choices, function(selected)
-      if not selected then return end
-      if request and selected.bundleID and self.repository then
-        self.repository:listForBundle(selected.bundleID, function(records)
-          if not self.gate:isCurrent(request.generation) then return end
-          for _, record in ipairs(records) do
-            if WindowRepository.isSlotCandidate(record) then
-              self.orchestrator:activate(record, request)
-              return
-            end
-          end
-          hs.application.launchOrFocus(selected.path)
-        end)
+      if not selected or not self.gate:isCurrent(generation) then return end
+      if request and selected.bundleID then
+        self.applications:activate({
+          name = selected.text, bundleID = selected.bundleID, path = selected.path,
+        }, "focused", false, request)
       else
         hs.application.launchOrFocus(selected.path)
       end
-    end)
+    end, request and request.screen)
   end, {spotlightQuery})
-  self.task:start()
+  self.task = task
+  task:start()
 end
 
 function Launcher:start()

@@ -39,9 +39,11 @@ The macOS architecture is:
   two-slot geometry through macOS Accessibility.
 - macOS owns native windows and displays. Mission Control Spaces, Stage Manager
   and third-party window managers are not workflow backends.
-- Hammerspoon changes geometry for explicit selection, close/refill and window-open
-  actions. It must not run a permanent tiling/reflow loop or hide unrelated windows
-  to emulate Parking.
+- A navigation keybinding must initiate every Hammerspoon action that focuses,
+  raises, restores, closes, moves or resizes an application window. Native focus
+  changes may update MRU history and the active slot. Pointer movement, window
+  lifecycle events, display changes and reloads must never trigger placement
+  or focus changes. Do not hide unrelated windows to emulate Parking.
 
 The active design is documented in `docs/macos-window-management.md`.
 
@@ -96,7 +98,9 @@ The active design is documented in `docs/macos-window-management.md`.
   Shift reverses direction. Escape cancels even with `mainMod` held.
 - macOS uses the same direct layout keys. The shortcut palette also offers
   `Use two slots on focused display` for keyboards that omit the shifted slash event.
-  Close refill uses visible non-slot windows on the same display in MRU order.
+  `mainMod + W` refills from visible non-slot windows on the same display in
+  MRU order. Closing through macOS leaves the side vacant until a layout or
+  selection shortcut uses it.
   Slot state and the active display remain in Hammerspoon Lua memory. `H` paints
   an active frame on an empty display even while native keyboard focus stays elsewhere.
 - `mainMod + P` selects all windows; `mainMod + R` opens all applications.

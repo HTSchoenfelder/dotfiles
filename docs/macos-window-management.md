@@ -16,7 +16,8 @@ Application shortcut and text-navigation parity is a separate input concern. Its
 current ownership, incomplete coverage and target contract are documented in
 [macOS keyboard parity](macos-keyboard-parity.md).
 The [macOS tests](../work.md#macos-tests) cover automated and live validation of
-this workflow.
+this workflow. The [navigation plan](macos-navigation-plan.md) compares the
+Hyprland interactions and the options for implementing them on macOS.
 
 ## Responsibility boundaries
 
@@ -33,10 +34,12 @@ keybinding system; Hammerspoon adds Accessibility-gated editing and navigation f
 native and webview text inputs. This input boundary is intentionally documented
 separately from window geometry.
 
-Hammerspoon changes frames for explicit selection, close/refill and new-window
-actions. It keeps only two slot identities per display in memory, not a model of
-every native window. It does not run a permanent reflow loop, create virtual
-workspaces or hide unrelated applications.
+Every focus, raise, restore, close, move or resize of an application window by
+Hammerspoon starts with a navigation keybinding. Accepting a chooser opened by
+that binding completes the request, as does placing a window launched for its
+captured destination. A native focus change updates navigation state. Opening,
+closing, minimizing or dragging a window in an app leaves other windows under
+macOS control.
 
 The live configuration is linked into `~/.hammerspoon` from this checkout. Its
 path watcher observes the checkout directory itself so edits to linked Lua
@@ -68,9 +71,9 @@ active display ID -> display with the Green active-slot frame
 ```
 
 Each display has at most two sides. The left side is the master. One occupied slot
-fills the usable display; two use 70:30 or 50:50, with `config.navigation.gap`
-controlling inner and outer spacing. If a desired side is vacant, its identity is
-remembered while the remaining window fills the display. On an entirely empty
+fills the usable display after a layout action. Two use 70:30 or 50:50, with
+`config.navigation.gap` controlling inner and outer spacing. If a side becomes
+vacant outside navigation, the other window keeps its native frame. On an empty
 display, the active slot frame is still drawn. `H` changes the active display even
 when macOS cannot move native keyboard focus there; the next app or window action
 uses that retained display and side.
@@ -96,10 +99,17 @@ requests two slots at the display's remembered ratio. Dot Mode `/` toggles
 between 70:30 and 50:50. `M` focuses the other occupied slot and `N` swaps
 the windows while retaining the focused side.
 
-Opening a second slot or closing its occupant refills the vacant side with the
-most recently focused visible non-slot window on that display. Hidden and
-minimized windows remain available through explicit selection. With no candidate,
-the next normal window can fill the vacancy. Background placement retains focus.
+Requesting two slots or closing a slot with `MainMod + W` refills the vacant
+side with the most recently focused visible non-slot window on that display.
+The close command checks that macOS has destroyed the requested window. If
+it is still open after a short second check (for example, at a save prompt),
+a later `MainMod + Shift + /` can request the refill.
+The close command checks the original window immediately and once more after
+`config.navigation.restoreDelaySeconds`. If a save dialog keeps the window
+open beyond that check, a later `MainMod + Shift + /` can request a refill.
+If there is no candidate, a later selection or layout shortcut can fill the
+vacancy. Hidden and minimized windows remain available through explicit
+selection. Background placement retains focus.
 
 Henrik's Bluetooth keyboard can omit the slash key event for `MainMod + Shift + /`.
 The existing `MainMod + Shift + P` palette runs the same `Use two slots on
@@ -109,12 +119,12 @@ When an untracked native window has focus, choosing one slot adopts it as the
 retained single slot; choosing two slots uses it as the first slot before
 refilling the second. The click itself does not change window geometry.
 
-Pointer movement focuses the normal window under the cursor. A native chooser
-keeps focus while open. Hovering or clicking an untracked window changes focus
-and keeps its native geometry. Manual movement of a tracked window
-removes it from its slot. Display topology changes clear the in-memory slot
-records so the next explicit action adopts the focused native window.
-`clearScreen` and Dot Mode reset remain explicit layout reset actions.
+Pointer movement preserves keyboard focus. A native click can change the input
+window. Hammerspoon observes that focus for MRU order and display selection.
+The next navigation action checks slot records against current windows. Changes
+to display topology clear the in-memory layout. Manual moves and resizes,
+native closes and display changes do not cause Hammerspoon to repair the
+layout. Dot Mode reset remains an explicit layout action.
 
 ## Selection and modifiers
 
@@ -141,8 +151,9 @@ Application launch uses asynchronous `/usr/bin/open -g` tasks so a pending launc
 does not intentionally steal focus. A request generation prevents a late result
 from applying an obsolete layout intention. Existing hidden or minimized target
 windows are restored before their Accessibility frame is changed. Already visible
-windows use a synchronous focus path with no timer. Application shortcuts query only the target
-application's windows instead of inventorying every desktop window. Repeating an
+windows use a synchronous focus path. Application shortcuts look up choices
+within the target app. Slot validation takes one native window snapshot per
+check and inspects the retained occupants. Repeating an
 action skips native focus and frame calls when both already match the requested
 slot, avoiding redundant Accessibility redraws.
 
@@ -177,8 +188,9 @@ launch Windows App for RDP, start OBS and open the Spotify player in Kitty.
 `Reset window layout` appears in both palettes with its Dot Mode `R` shortcut.
 Commands without a shortcut appear by name. Choosing a Comma Selection or media
 row opens its normal chooser for the final selection.
-The launcher places an existing application window in the captured focused slot;
-new native windows are assigned from window-created events.
+The launcher uses the captured focused slot for the selected application.
+For a cold start with a known bundle ID, the launch request waits for that
+application's window. Windows opened independently use native placement.
 Player actions press Play/Pause, Next or Previous in the running Spotify Chrome
 PWA's player controls through Accessibility. The launcher targets that same
 PWA by bundle ID.
@@ -204,10 +216,9 @@ assumed state after a Hammerspoon or device restart until the next interaction.
   Hammerspoon MRU metadata.
 - `modules/layout_planner.lua` calculates full and ratio-based split frames.
 - `modules/layout_orchestrator.lua` exclusively owns the per-display slot records,
-  applies explicit Accessibility operations and retains vacancies across close
-  events. It publishes read-only snapshots to visual consumers.
-- `modules/layout_observer.lua` forwards native window and display events to the
-  orchestrator and focuses normal windows on pointer movement.
+  validates them on navigation and applies the requested Accessibility operations.
+  It publishes read-only snapshots to visual consumers.
+- `modules/layout_observer.lua` reports native focus and changes to display topology.
 - `modules/layout_borders.lua` renders event-driven Catppuccin slot frames without
   participating in layout decisions.
 - Application and window navigation share the compact chooser and request gate.
@@ -230,6 +241,8 @@ assumed state after a Hammerspoon or device restart until the next interaction.
 - Hyprland has Terminal, Display and Parking workspaces. macOS uses native
   displays and refills from visible non-slot windows on the target display.
   A displaced window keeps its native frame on its original display.
+- Hyprland can place a new window or refill a slot in response to a compositor
+  event. On macOS, only a navigation keybinding requests those operations.
 - Hyprland can focus an empty output; macOS cannot. Hammerspoon keeps a logical
   active display and paints its active slot frame so subsequent actions target it.
 - Hyprland Dot Mode can toggle physical displays. macOS Accessibility cannot, so
