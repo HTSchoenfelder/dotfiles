@@ -31,8 +31,9 @@ other-slot selection. An `S` selection expands one slot into two only when a
 distinct window becomes available.
 
 “App Key” means a configured application or two-entry application group pressed
-with `mainMod`. Direct app keys are `K` for VS Code, `L` for Chrome, `;` for
-Obsidian and `O` for KeePassXC.
+with `mainMod`. Direct app keys are `J` for Kitty, `K` for VS Code, `L` for
+Chrome, `;` for Obsidian and `O` for KeePassXC. The Kitty key keeps the current
+tab and Zellij session when it reuses a window.
 The Obsidian key reuses native Wayland and legacy Obsidian windows.
 The app launcher lists `Kitty`. The window chooser prefixes Kitty window titles
 with its app name, including when Zellij displays only a session name.

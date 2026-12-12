@@ -341,7 +341,7 @@ and `S + App Key` compose those modifiers with that key; for example,
 
 | Shortcut | Action |
 | --- | --- |
-| `mainMod + K/L/;/O` | Fill the focused slot with VS Code / Chrome / Obsidian / KeePassXC |
+| `mainMod + J/K/L/;/O` | Fill the focused slot with Kitty / VS Code / Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Google Chat → Google Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Google Calendar / Calendar → Gmail; release `mainMod` to accept |
 | `mainMod + F + app key` | Choose an application instance for the focused slot |
@@ -413,7 +413,8 @@ geometry and slot membership. A direct layout action can adopt the focused windo
 The native master layout owns geometry; navigation changes slot contents.
 VLC windows remain fully opaque despite the global window opacity settings.
 The left slot is the master. The right slot is the only stack window. Direct app
-keys are `K` for VS Code, `L` for Chrome, `;` for Obsidian and `O` for KeePassXC.
+keys are `J` for Kitty, `K` for VS Code, `L` for Chrome, `;` for Obsidian and
+`O` for KeePassXC.
 Group App Keys use the same modifier-release selection lifecycle
 as Comma Selection and `Y`: `I` cycles Google Chat then Google Meet, while `U`
 cycles Gmail then Google Calendar. Shift starts each group from its second entry.
@@ -422,7 +423,7 @@ cycles Gmail then Google Calendar. Shift starts each group from its second entry
 
 | Shortcut | Action |
 | --- | --- |
-| `mainMod + K/L/;/O` | Fill the focused slot with VS Code / Chrome / Obsidian / KeePassXC |
+| `mainMod + J/K/L/;/O` | Fill the focused slot with Kitty / VS Code / Chrome / Obsidian / KeePassXC |
 | `mainMod + I` / `mainMod + Shift + I` | Cycle Chat → Meet / Meet → Chat; release `mainMod` to accept |
 | `mainMod + U` / `mainMod + Shift + U` | Cycle Gmail → Calendar / Calendar → Gmail; release `mainMod` to accept |
 | `mainMod + F + app key` | Choose an instance for the focused slot |

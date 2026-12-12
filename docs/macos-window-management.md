@@ -146,10 +146,12 @@ application's windows instead of inventorying every desktop window. Repeating an
 action skips native focus and frame calls when both already match the requested
 slot, avoiding redundant Accessibility redraws.
 
-`MainMod + K` focuses the most recently used VS Code window or opens one when
-needed. Held `F` opens instance selection for existing windows. A cold start
-places the first window directly. Held `S` targets the other slot in both cases.
-Zellij handles session and project selection inside the focused terminal.
+`MainMod + J` selects Kitty and `MainMod + K` selects VS Code. Each app key
+focuses the most recently used window or opens one when needed. Held `F` opens
+instance selection for existing windows. A cold start places the first window
+directly. Held `S` targets the other slot in both cases. Kitty keeps its current
+tab and Zellij session when focused. Zellij handles session and project
+selection inside the terminal.
 
 Project tools open in tabs in the same Kitty window. Toggling the active tool
 returns to the previously active Kitty tab and keeps the tool running.

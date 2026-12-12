@@ -90,8 +90,8 @@ The active design is documented in `docs/macos-window-management.md`.
 - There is no held `G` display modifier. Dot Mode `/` toggles 70:30/50:50 per display.
   Existing Dot Mode project-tool keys remain separate from navigation.
 - `F + App` chooses an instance and `F + comma` filters by the focused app.
-- On both desktops `mainMod + K` selects VS Code. Keep Zellij shortcuts inside
-  the terminal. `mainMod + J` and `mainMod + Shift + K` are unassigned.
+- On both desktops `mainMod + J` selects Kitty and `mainMod + K` selects VS Code.
+  Keep Zellij shortcuts inside the terminal. `mainMod + Shift + K` is unassigned.
 - Comma Selection captures the display, target slot and app filter when it opens.
   Shift reverses direction. Escape cancels even with `mainMod` held.
 - macOS uses the same direct layout keys. The shortcut palette also offers
