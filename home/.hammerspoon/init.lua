@@ -17,7 +17,7 @@ local launcher = Launcher.new({
   modifiers = config.hyper,
   gate = services.gate,
   orchestrator = services.orchestrator,
-  repository = services.repository,
+  applications = services.applications,
 })
 launcher:start()
 shortcuts.start(services)

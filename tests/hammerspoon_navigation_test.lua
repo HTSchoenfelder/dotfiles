@@ -39,13 +39,18 @@ local fullScreenWindow = setmetatable({}, {__index = window})
 function fullScreenWindow:id() return 3 end
 function fullScreenWindow:isFullScreen() return true end
 function application:allWindows() return {window, secondWindow, fullScreenWindow} end
+local allWindows = {secondWindow, window, fullScreenWindow, {id = function() end}}
+local inventories = 0
 local repository = WindowRepository.new(history, {
   applicationsForBundleID = function(bundleID)
     assert(bundleID == "example.app")
     return {application}
   end,
   orderedWindows = function() return {window, secondWindow, fullScreenWindow} end,
-  allWindows = function() return {secondWindow, window, fullScreenWindow} end,
+  allWindows = function()
+    inventories = inventories + 1
+    return allWindows
+  end,
   focusedWindow = function() return secondWindow end,
 })
 local records
@@ -57,6 +62,12 @@ assert(repository:borderRecord(fullScreenWindow).id == 3)
 local scoped
 repository:listForBundle("example.app", function(values) scoped = values end)
 assert(#scoped == 2 and scoped[1].id == 2 and scoped[2].id == 42)
+
+inventories = 0
+local snapshot = repository:windowsByID()
+assert(inventories == 1 and snapshot[2] == secondWindow and snapshot[42] == window)
+allWindows = {}
+assert(next(repository:windowsByID()) == nil and inventories == 2)
 
 local gate = RequestGate.new()
 local first = gate:next()

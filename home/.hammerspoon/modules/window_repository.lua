@@ -66,6 +66,15 @@ function WindowRepository:recordForID(windowID)
   return record(self.getWindow(windowID))
 end
 
+function WindowRepository:windowsByID()
+  local windows = {}
+  for _, window in ipairs(self.allWindows()) do
+    local id = tonumber(call(window, "id"))
+    if id then windows[id] = window end
+  end
+  return windows
+end
+
 function WindowRepository:listAll(callback)
   local records, seen = {}, {}
   local function append(windows)

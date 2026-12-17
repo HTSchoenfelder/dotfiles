@@ -1,6 +1,9 @@
 local Chooser = {}
 Chooser.__index = Chooser
 
+-- A click in another app also dismisses the chooser. Keep that native focus.
+hs.chooser.globalCallback = nil
+
 local function activeScreen()
   local focused = hs.window.focusedWindow()
   return focused and focused:screen() or hs.screen.mainScreen()
