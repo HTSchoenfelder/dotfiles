@@ -62,7 +62,7 @@ Each flake uses a latest Nixpkgs input for its default package set and a maintai
 stable input for packages that need a separate update cadence. Add a commit-pinned
 Nixpkgs input only when a particular package needs a particular revision; import
 that input as a package set and select just that package from it. The commit is
-then recorded in the flake lock file alongside the two regular inputs.
+then recorded in the flake lock file alongside the two regular Nixpkgs inputs.
 For example, an exception for VS Code would add
 `nixpkgs-vscode.url = "github:NixOS/nixpkgs/<commit>"` to the flake inputs, import
 `nixpkgs-vscode` with the same system and unfree setting, and use that package
@@ -178,6 +178,13 @@ graphical session when that file exists. Unlock the KeePassXC database to load
 its SFTP key into the SSH agent. Waybar shows the RealTimeSync icon beside
 the tray while the watcher is active. FreeFileSync's run log shows the
 outcome of each sync.
+
+## KeePassXC entry access on Linux
+
+NixOS installs `get-keepass-entry` (`gke`) from a pinned GitHub release.
+Use `gke Henrik/raspi-home/test` to look up an entry. KeePassXC handles
+access requests through its browser integration.
+[Setup and commands](docs/get-keepass-entry.md)
 
 ## Shell editing
 

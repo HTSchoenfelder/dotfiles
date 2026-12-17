@@ -2,6 +2,10 @@
   inputs = {
     nixpkgs-latest.url = "git+https://github.com/nixos/nixpkgs?ref=nixos-unstable";
     nixpkgs-stable.url = "git+https://github.com/nixos/nixpkgs?ref=nixos-26.05";
+    get-keepass-entry = {
+      url = "github:HTSchoenfelder/get-keepass-entry/v0.1.0";
+      inputs.nixpkgs.follows = "nixpkgs-latest";
+    };
   };
 
   outputs =

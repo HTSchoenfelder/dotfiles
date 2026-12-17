@@ -1,12 +1,33 @@
 {
   "nodes": {
+    "get-keepass-entry": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-latest"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797508417,
+        "narHash": "sha256-UXP2OKNruV6FfsRZytgGH4OaRwDmFj7bUry+harBZGs=",
+        "owner": "HTSchoenfelder",
+        "repo": "get-keepass-entry",
+        "rev": "3d7ee1fe9064abbfc1c88d5838ed6c297dab0c37",
+        "type": "github"
+      },
+      "original": {
+        "owner": "HTSchoenfelder",
+        "ref": "v0.1.0",
+        "repo": "get-keepass-entry",
+        "type": "github"
+      }
+    },
     "nixpkgs-latest": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "lastModified": 1796840808,
+        "narHash": "sha256-CiN1yJeCXmymj87irCF6TEvUCqZU7dRwN0C91bQ5t/Y=",
         "ref": "nixos-unstable",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
-        "revCount": 1137158,
+        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+        "revCount": 1139489,
         "type": "git",
         "url": "https://github.com/nixos/nixpkgs"
       },
@@ -18,11 +39,11 @@
     },
     "nixpkgs-stable": {
       "locked": {
-        "lastModified": 1796497007,
-        "narHash": "sha256-OLXAYm7X3o5DT6GcQrD/RzZ5EzR1gPrAja/KVTvVoYI=",
+        "lastModified": 1796961681,
+        "narHash": "sha256-qKfKNbrQdLlr6oLhAnLBy0DauTxLahtUDAolnDLX+2s=",
         "ref": "nixos-26.05",
-        "rev": "3c1b4aef12b6d7161428c0a4caf721a9ebc69277",
-        "revCount": 1019966,
+        "rev": "d80303f81960ce9fb2a936d5346dc2d84b847b6f",
+        "revCount": 1020176,
         "type": "git",
         "url": "https://github.com/nixos/nixpkgs"
       },
@@ -34,6 +55,7 @@
     },
     "root": {
       "inputs": {
+        "get-keepass-entry": "get-keepass-entry",
         "nixpkgs-latest": "nixpkgs-latest",
         "nixpkgs-stable": "nixpkgs-stable"
       }
