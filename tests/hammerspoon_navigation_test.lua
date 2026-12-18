@@ -91,7 +91,7 @@ assert(byID.calendar.bundleID == "com.google.Chrome.app.kjbdgfilnfhdoflbpgamdcdg
 assert(byID.spotify.bundleID == "com.google.Chrome.app.pjibgclleladliembfgfagdaldikeohf")
 assert(definitions.groups[1].key == "i" and definitions.groups[1].applications[2] == "meet")
 assert(definitions.groups[2].key == "u" and definitions.groups[2].applications[2] == "calendar")
-assert(byKey.j == nil and byKey.k.bundleID == "com.microsoft.VSCode")
+assert(byKey.j.bundleID == "net.kovidgoyal.kitty" and byKey.k.bundleID == "com.microsoft.VSCode")
 assert(byKey.c == nil)
 
 if hs then
@@ -100,7 +100,8 @@ if hs then
     if entry.shortcut then shortcuts[entry.shortcut] = entry.description end
   end
   assert(shortcuts["MainMod + K"] == "Focus Code")
-  assert(not shortcuts["MainMod + J"] and not shortcuts["MainMod + Shift + K"])
+  assert(shortcuts["MainMod + J"] == "Focus Kitty")
+  assert(not shortcuts["MainMod + Shift + K"])
   assert(not shortcuts["MainMod + . → W"])
   assert(shortcuts["MainMod + /"] == "Keep focused slot only")
   assert(shortcuts["MainMod + Shift + /"] == "Use two slots on focused display")

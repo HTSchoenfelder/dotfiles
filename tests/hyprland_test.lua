@@ -86,13 +86,29 @@ test("app selection does not refill a remembered vacancy on another display", fu
     assert(browser.workspace.id == 10 and #session.orders["2"] == 0)
 end)
 
-test("K focuses VS Code and J and Shift+K have no desktop binding", function(session)
+test("K focuses VS Code and Shift+K has no desktop binding", function(session)
     local browser = session.add("google-chrome", 1, 0)
     local code = session.add("code", 10, 1)
     session.focus(browser)
     session.press(modifier .. "K")
     assert(session.focused == code and code.workspace.id == 1 and #session.commands == 0)
-    assert(not session.bindings[modifier .. "J"] and not session.bindings[modifier .. "SHIFT + K"])
+    assert(not session.bindings[modifier .. "SHIFT + K"])
+end)
+
+test("J launches Kitty and returns to the same window and session", function(session)
+    local code = session.add("code", 1, 0)
+    session.focus(code)
+    session.press(modifier .. "J")
+    assert(#session.commands == 1 and session.commands[1].arguments[1] == "kitty")
+    local kitty = session.open_window("kitty", 1, 0)
+    kitty.title = "test-terminal | Shell"
+    session.flush()
+    assert(session.focused == kitty and code.workspace.id == 10)
+    session.press(modifier .. "K")
+    assert(session.focused == code and kitty.workspace.id == 10)
+    session.press(modifier .. "J")
+    assert(session.focused == kitty and kitty.workspace.id == 1)
+    assert(kitty.title == "test-terminal | Shell" and #session.commands == 1)
 end)
 
 for _, class in ipairs({ "md.obsidian.Obsidian", "obsidian" }) do

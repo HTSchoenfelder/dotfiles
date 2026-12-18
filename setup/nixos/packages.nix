@@ -1,4 +1,5 @@
 {
+  inputs,
   pkgs,
   pkgsStable,
   ...
@@ -52,6 +53,7 @@
     nano
     stow
     keepassxc
+    inputs.get-keepass-entry.packages.${pkgs.stdenv.hostPlatform.system}.default
     fastfetch
     obsidian
     nautilus

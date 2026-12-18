@@ -11,6 +11,8 @@ return {
     launch_timeout_ms = 15000,
     terminal_classes = terminal_classes,
     applications = {
+        { id = "kitty", name = "Kitty", key = "J", class = "kitty", window_classes = terminal_classes,
+            command = { "kitty" } },
         { id = "code", name = "VS Code", key = "K", class = "code", command = { "code" } },
         { id = "chrome", name = "Chrome", key = "L", class = "google-chrome", command = { "google-chrome-stable" } },
         {

@@ -1,5 +1,26 @@
 {
   "nodes": {
+    "get-keepass-entry": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-latest"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797508417,
+        "narHash": "sha256-UXP2OKNruV6FfsRZytgGH4OaRwDmFj7bUry+harBZGs=",
+        "owner": "HTSchoenfelder",
+        "repo": "get-keepass-entry",
+        "rev": "3d7ee1fe9064abbfc1c88d5838ed6c297dab0c37",
+        "type": "github"
+      },
+      "original": {
+        "owner": "HTSchoenfelder",
+        "ref": "v0.1.0",
+        "repo": "get-keepass-entry",
+        "type": "github"
+      }
+    },
     "nixpkgs-latest": {
       "locked": {
         "lastModified": 1797460341,
@@ -34,6 +55,7 @@
     },
     "root": {
       "inputs": {
+        "get-keepass-entry": "get-keepass-entry",
         "nixpkgs-latest": "nixpkgs-latest",
         "nixpkgs-stable": "nixpkgs-stable"
       }

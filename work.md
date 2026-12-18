@@ -173,12 +173,12 @@ slot state, and keep the Hammerspoon Console open for Lua or Accessibility error
    tab, put Lazygit before Code and zoom the editor. Press `Ctrl+.`, then
    `R` and check that Code, Yazi and Lazygit are back in order, the split
    and stack are restored, and the moved tools retain their running state.
-   Focus Finder and press `mainMod + J` and `mainMod + Shift + K`. Finder should
-   keep focus and Kitty should keep its session. In Kitty, switch projects with
-   `Alt+P` and open the Session Manager with `Alt+Shift+S`. Add an extra tab
+   Focus Finder and press `mainMod + Shift + K`. Finder should keep focus.
+   Press `mainMod + J` to focus Kitty with its current session. In Kitty, switch
+   projects with `Alt+P` and open the Session Manager with `Alt+Shift+S`. Add an extra tab
    in a disposable project and stop its session. Reopen it from the picker and
    confirm that the standard tabs open and the tools start immediately.
-   Switch to a regular session, close Kitty and reopen it via `mainMod + R`.
+   Switch to a regular session, close Kitty and reopen it via `mainMod + J`.
    Verify that Kitty reattaches to the same pane IDs.
    With a regular shell tab active in Kitty, open a project tool from VS Code.
    Toggle the same tool again and confirm that Kitty returns to that shell tab.

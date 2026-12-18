@@ -1,4 +1,5 @@
 local applications = {
+  {key = "j", name = "Kitty", bundleID = "net.kovidgoyal.kitty"},
   {
     key = "k",
     name = "Code",

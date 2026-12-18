@@ -80,8 +80,8 @@ missed chord, but they do not make Ctrl shortcuts second-class inputs.
 
 Zellij handles session navigation inside the focused terminal on both desktops.
 Use `Alt+P` for the project picker and `Alt+Shift+S` for the Session Manager.
-`MainMod + K` selects VS Code. `MainMod + J` and `MainMod + Shift + K` are
-unassigned at the desktop level.
+`MainMod + J` selects Kitty with its current session and `MainMod + K` selects
+VS Code. `MainMod + Shift + K` is unassigned at the desktop level.
 
 Nix installs Zellij on both NixOS and macOS. The tracked
 `home/.config/zellij/config.kdl` enables full, rounded pane borders to highlight the
