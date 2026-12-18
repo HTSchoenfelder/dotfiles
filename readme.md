@@ -600,11 +600,11 @@ slot contents. Waybar, Hyprpaper and Hypridle are bound to
 
 ## Codex CLI
 
-`home/.codex/config.toml` provides portable display defaults: concise answers,
-hidden reasoning, collapsed completed tool activity, and no animations or
-onboarding tooltips. Fullscreen mode is explicit so activity also collapses in
-Zellij, where Codex otherwise defaults to terminal scrollback. Restart Codex to
-apply the terminal mode.
+NixOS and nix-darwin install `setup/shared/codex-defaults.toml` as
+`/etc/codex/config.toml` through the same module. Edit that template and run
+the usual system rebuild to update the default model, reasoning effort, service
+tier and display settings. Fullscreen mode keeps completed tool activity
+collapsed in Zellij.
 
 The Codex-specific Catppuccin Mocha theme uses the normal text color for bold
 and italic prose, headings and table headers. Quotes are muted, links use a
@@ -613,12 +613,78 @@ font styles, and Kitty uses Agave Nerd Font for terminal text. Codex loads the
 `.tmTheme` from `~/.codex/themes/` using `tui.theme`. Restart Codex after theme
 file edits. The `/theme` picker can preview and select other themes.
 
-Stow links the theme and, on a fresh installation, `~/.codex/config.toml`. If that
-file already exists, merge the tracked settings into it to preserve local model,
-project trust, MCP and plugin settings; Stow cannot merge existing files.
-Credentials, sessions and caches remain local. The trusted dotfiles repository
-sets Full Access without approval prompts through its project-level
-`.codex/config.toml`.
+Stow manages the theme. Each client owns its writable config in
+`$CODEX_HOME/config.toml` (normally `~/.codex/config.toml`). User settings
+override the system defaults. Trusted project settings take precedence over
+user settings. The root `.codex/config.toml` grants Full Access without approval
+prompts within this trusted checkout. Project trust, marketplace and plugin
+registrations, desktop state, screen-reader detection and MCP runtime paths
+belong to the local machine. [Codex configuration precedence](https://learn.chatgpt.com/docs/config-file/config-basic#configuration-precedence)
+
+### Migrate an existing installation
+
+Run `~/dotfiles/setup/shared/migrate-codex.py` for a read-only preview. Close
+all Codex, ChatGPT and IDE clients before applying changes. In your regular Zsh
+session run the following on NixOS.
+
+```sh
+nixbuild && ~/dotfiles/setup/shared/migrate-codex.py --apply
+```
+
+On macOS use `nixbuildmac` in place of `nixbuild`. The helper checks the active
+system file against the template, rereads the local TOML, and saves its exact
+bytes in a new private `~/codex-config-backup.*/config.toml` before each change.
+It atomically replaces a config file link and removes only values identical to
+the shared defaults. Differing overrides and application-owned tables survive.
+For recovery, close the clients and run the following with the backup path
+printed during migration.
+
+```sh
+~/dotfiles/setup/shared/migrate-codex.py --restore "$backup_file" --apply
+```
+
+**Before pulling the deletion commit on another Mac**, close the clients and
+detach the current config with all settings intact. From `~/dotfiles`, after
+the change has reached `origin/main`, fetch the helper without touching the
+working tree, then pull only after the helper succeeds.
+
+```sh
+git fetch origin main &&
+  helper=$(mktemp -t codex-migration) &&
+  git show FETCH_HEAD:setup/shared/migrate-codex.py > "$helper" &&
+  chmod 700 "$helper" &&
+  "$helper" --detach-only --apply &&
+  git pull --ff-only
+```
+
+If Git reports local edits to the formerly tracked file, keep the backup and
+review those edits before resolving the pull. After pulling, run
+`nixbuildmac && ~/dotfiles/setup/shared/migrate-codex.py --apply` before
+reopening clients.
+
+The helper can also split a linked Codex directory containing just the config
+and managed theme. For a linked directory containing other state it stops
+before writing. With clients closed, keep the original directory intact,
+make a private local copy outside the checkout, and verify all entries,
+permissions and symlink destinations (relative links may need rebasing).
+Keep the old directory link under a spare name until the verified copy is in
+place at the original Codex home. Detach the config before pulling as above.
+
+### Verify the client
+
+In a fresh session use `/debug-config` to inspect the effective layers,
+`/status` for the model and effort, and `/mcp` for server status. Exercise an
+integration end to end, for example ask the browser to open the Codex config
+guide and read its “Configuration precedence” heading. A server listing alone
+does not exercise the browser host.
+
+Handle foreign or outdated app registrations as a separate local repair. Back
+up the local file first. Check the marketplace source and the app-owned
+`mcp_servers.node_repl` and `mcp_servers.cua_repl` tables against settings
+from the same installed app version and platform. Restore individually
+verified entries or use the owning integration's setup, then repeat the
+workflow test. Preserve custom servers. A restart alone does not establish
+that the app rewrote an invalid registration.
 
 ## Desktop application defaults
 

@@ -31,6 +31,7 @@
             inherit inputs pkgsStable;
           };
           modules = [
+            ../shared/codex.nix
             ./configuration.nix
             hardwareModule
             hostModule

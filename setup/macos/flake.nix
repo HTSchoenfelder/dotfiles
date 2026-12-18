@@ -24,6 +24,7 @@
         inherit system;
         specialArgs = { inherit pkgsStable; };
         modules = [
+          ../shared/codex.nix
           ./configuration.nix
           ./packages.nix
         ];
