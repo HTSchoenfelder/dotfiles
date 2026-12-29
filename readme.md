@@ -165,6 +165,8 @@ and user-triggered actions, not daemon lifetime.
 
 The `insync.service` user unit starts Insync with the graphical session.
 Insync's own **Run on startup** setting is off so systemd owns its lifecycle.
+The NixOS package drops `QtWebEngineProcess.debug` before `autoPatchelf`
+processes the bundled Qt executable.
 On first setup, open Insync, connect Google Drive and choose a local Base Folder
 such as `~/GoogleDrive`. In **Cloud Selective Sync**,
 expand the Drive folder, select the subfolders you want locally and apply
@@ -613,19 +615,21 @@ font styles, and Kitty uses Agave Nerd Font for terminal text. Codex loads the
 `.tmTheme` from `~/.codex/themes/` using `tui.theme`. Restart Codex after theme
 file edits. The `/theme` picker can preview and select other themes.
 
-Stow manages the theme. Each client owns its writable config in
-`$CODEX_HOME/config.toml` (normally `~/.codex/config.toml`). User settings
-override the system defaults. Trusted project settings take precedence over
-user settings. The root `.codex/config.toml` grants Full Access without approval
-prompts within this trusted checkout. Project trust, marketplace and plugin
-registrations, desktop state, screen-reader detection and MCP runtime paths
-belong to the local machine. [Codex configuration precedence](https://learn.chatgpt.com/docs/config-file/config-basic#configuration-precedence)
+Stow manages the theme. Clients on each machine share a writable
+`$CODEX_HOME/config.toml` (normally `~/.codex/config.toml`). A local preference
+overrides the system value across rebuilds. In a trusted project, its
+`.codex/config.toml` takes precedence over the user file. This checkout keeps
+its Full Access and approval settings there. Project trust, marketplaces, plugins,
+desktop state, detection flags and app-managed MCP registrations (including
+`node_repl`, `cua_repl` and their runtime paths) stay local to each installation.
+[Codex configuration precedence](https://learn.chatgpt.com/docs/config-file/config-basic#configuration-precedence)
 
 ### Migrate an existing installation
 
-Run `~/dotfiles/setup/shared/migrate-codex.py` for a read-only preview. Close
-all Codex, ChatGPT and IDE clients before applying changes. In your regular Zsh
-session run the following on NixOS.
+Run `~/dotfiles/setup/shared/migrate-codex.py` for a read-only preview of
+link targets and matching preferences. Keep the old Stow target in place while
+any client is open. Close all Codex, ChatGPT and IDE clients, then run the
+following in your regular Zsh session on NixOS.
 
 ```sh
 nixbuild && ~/dotfiles/setup/shared/migrate-codex.py --apply
@@ -637,7 +641,8 @@ bytes in a new private `~/codex-config-backup.*/config.toml` before each change.
 It atomically replaces a config file link and removes only values identical to
 the shared defaults. Differing overrides and application-owned tables survive.
 For recovery, close the clients and run the following with the backup path
-printed during migration.
+printed during migration. The restore also works if a pull already removed the
+old config or left a dangling file link.
 
 ```sh
 ~/dotfiles/setup/shared/migrate-codex.py --restore "$backup_file" --apply
@@ -650,33 +655,59 @@ working tree, then pull only after the helper succeeds.
 
 ```sh
 git fetch origin main &&
-  helper=$(mktemp -t codex-migration) &&
+  helper=$(mktemp "${TMPDIR:-/tmp}/migrate-codex.XXXXXX") &&
   git show FETCH_HEAD:setup/shared/migrate-codex.py > "$helper" &&
   chmod 700 "$helper" &&
   "$helper" --detach-only --apply &&
-  git pull --ff-only
+  git merge --ff-only FETCH_HEAD
 ```
 
-If Git reports local edits to the formerly tracked file, keep the backup and
-review those edits before resolving the pull. After pulling, run
+If unstaged edits to the old config block the fast-forward, first verify that
+the detached file is a separate, byte-identical copy and the index has no
+staged change to that path. The following clears only that working-tree copy.
+
+```sh
+old=home/.codex/config.toml
+local_config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+[[ ! "$old" -ef "$local_config" ]] && cmp -s "$old" "$local_config" &&
+  git diff --cached --quiet -- "$old" && git restore --worktree -- "$old" &&
+  git merge --ff-only FETCH_HEAD
+```
+
+Keep any staged or differing version for separate review. After pulling, run
 `nixbuildmac && ~/dotfiles/setup/shared/migrate-codex.py --apply` before
 reopening clients.
 
 The helper can also split a linked Codex directory containing just the config
-and managed theme. For a linked directory containing other state it stops
-before writing. With clients closed, keep the original directory intact,
-make a private local copy outside the checkout, and verify all entries,
-permissions and symlink destinations (relative links may need rebasing).
-Keep the old directory link under a spare name until the verified copy is in
-place at the original Codex home. Detach the config before pulling as above.
+and managed theme. If it reports additional entries, inspect the resolved
+directory from the preview. With clients closed, stage the entire directory
+in a private sibling outside the checkout and save the current config.
+
+```sh
+codex_dir="${CODEX_HOME:-$HOME/.codex}"
+source_dir=$(cd -P -- "$codex_dir" && pwd) &&
+  stage=$(mktemp -d "$(dirname "$codex_dir")/.codex-handover.XXXXXX") &&
+  cp -a "$source_dir" "$stage/local" &&
+  chmod 700 "$stage/local" &&
+  install -m 600 "$source_dir/config.toml" "$stage/config.toml" &&
+  install -m 600 "$stage/config.toml" "$stage/new-config" &&
+  mv -f "$stage/new-config" "$stage/local/config.toml" &&
+  find "$stage/local" -type l -print
+```
+
+Verify the staged entries and permissions. Check each link for its final location,
+including absolute links back into the checkout. Keep the managed theme linked
+and give sessions, caches and credentials local storage. Keep the original
+directory link under a spare name in its original parent while moving the
+verified copy into place. Run the helper again before the fast-forward.
 
 ### Verify the client
 
 In a fresh session use `/debug-config` to inspect the effective layers,
 `/status` for the model and effort, and `/mcp` for server status. Exercise an
-integration end to end, for example ask the browser to open the Codex config
-guide and read its “Configuration precedence” heading. A server listing alone
-does not exercise the browser host.
+integration end to end. Ask the browser to open the Codex config guide and read
+its “Configuration precedence” heading, or ask the document integration to
+create a temporary Word document, change a sentence and read the saved text back.
 
 Handle foreign or outdated app registrations as a separate local repair. Back
 up the local file first. Check the marketplace source and the app-owned

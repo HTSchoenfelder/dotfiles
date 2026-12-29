@@ -23,6 +23,19 @@
     platformTheme = "qt5ct";
   };
 
+  nixpkgs.overlays = [
+    (_final: prev: {
+      insync = prev.insync.override {
+        # The inner Debian package contains split debug data that autoPatchelf tries to patch.
+        stdenvNoCC = prev.addAttrsToDerivation {
+          preFixup = ''
+            rm -f "$out/lib/insync/PySide2/Qt/libexec/QtWebEngineProcess.debug"
+          '';
+        } prev.stdenvNoCC;
+      };
+    })
+  ];
+
   environment.systemPackages = with pkgs; [
     hyprpolkitagent
     qt6.qtwayland

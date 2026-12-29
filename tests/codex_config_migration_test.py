@@ -1,4 +1,6 @@
 """Regression tests for the one-time Codex config migration."""
+from contextlib import redirect_stdout
+from io import StringIO
 import os
 from pathlib import Path
 import runpy
@@ -40,7 +42,10 @@ class MigrationTest(unittest.TestCase):
         return list(self.root.glob("codex-config-backup.*/config.toml"))
 
     def test_preview_activation_backup_overrides_and_retry(self):
-        self.migration()
+        with redirect_stdout(StringIO()) as preview:
+            self.migration()
+        self.assertIn(f"{self.config} -> {self.source}", preview.getvalue())
+        self.assertIn(f"Activate the matching {self.active}", preview.getvalue())
         with self.assertRaisesRegex(ValueError, "Activate"):
             self.migration(apply=True)
         self.assertTrue(self.config.is_symlink())
@@ -73,6 +78,40 @@ class MigrationTest(unittest.TestCase):
         self.migration(detach_only=True, apply=True)
         self.assertFalse(self.config.is_symlink())
         self.assertEqual(self.config.read_bytes(), self.original)
+
+    def test_restore_after_pull_removed_target_or_config(self):
+        backup = self.root / "saved.toml"
+        backup.write_bytes(self.original)
+        self.source.unlink()
+        self.migration(restore=backup)
+        self.assertTrue(self.config.is_symlink())
+        for dangling_link in (True, False):
+            with self.subTest(dangling_link=dangling_link):
+                self.assertEqual(self.config.is_symlink(), dangling_link)
+                self.migration(restore=backup, apply=True)
+                self.assertFalse(self.config.is_symlink())
+                self.assertEqual(self.config.read_bytes(), self.original)
+                self.assertEqual(stat.S_IMODE(self.config.stat().st_mode), 0o600)
+                self.assertFalse(self.source.exists())
+                self.assertEqual(self.backups(), [])
+                self.config.unlink()
+
+    def test_preserve_app_registrations_and_local_tui_override(self):
+        local = (
+            b'tui.animations = true\ntui.show_tooltips = false\n'
+            b'[marketplaces.local]\nsource = "/installed/marketplace"\n'
+            b'[plugins.local]\nenabled = true\n[desktop]\nmode = "local"\n'
+            b'[mcp_servers.node_repl]\ncommand = "/installed/node_repl"\n'
+            b'[mcp_servers.node_repl.env]\nNODE_REPL_NODE_PATH = "/installed/node"\n'
+            b'[mcp_servers.cua_repl]\ncommand = "/installed/cua_repl"\n'
+        )
+        self.source.write_bytes(local)
+        self.active.write_bytes(self.defaults.read_bytes())
+        self.migration(apply=True)
+        expected = tomllib.loads(local.decode())
+        del expected["tui"]["show_tooltips"]
+        self.assertEqual(tomllib.loads(self.config.read_text()), expected)
+        self.assertEqual(self.source.read_bytes(), local)
 
     def test_refuse_parent_link_into_checkout(self):
         link = self.root / "linked-parent"
