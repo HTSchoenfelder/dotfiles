@@ -292,5 +292,6 @@
   "chat.titleBar.openInAgentsWindow.enabled": false,
   "terminal.integrated.initialHint": false,
   "window.menuBarVisibility": "compact",
-  "workbench.sideBar.location": "right"
+  "workbench.sideBar.location": "right",
+  "jqPlayground.binaryPath": "/run/current-system/sw/bin/jq"
 }

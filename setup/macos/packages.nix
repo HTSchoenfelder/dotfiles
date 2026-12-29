@@ -78,7 +78,6 @@
     obsidian
     utm
     vscode
-    chatgpt
     spotify-player
     # keepassxc
     # spotify
