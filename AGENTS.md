@@ -5,6 +5,8 @@ These instructions apply to the entire repository.
 ## Working rules
 
 - Communicate with Henrik in German unless asked otherwise.
+- Keep responses concise and direct by default. Provide detailed explanations
+  only when explicitly requested.
 - Write UI text, documentation headings, shortcut descriptions, code identifiers
   and comments in English. Preserve external application and window titles.
 - This is a personal power-user repository. Optimize for Henrik's workflow and
