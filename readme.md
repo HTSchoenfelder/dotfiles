@@ -602,11 +602,11 @@ slot contents. Waybar, Hyprpaper and Hypridle are bound to
 
 ## Codex CLI
 
-NixOS and nix-darwin install `setup/shared/codex-defaults.toml` as
-`/etc/codex/config.toml` through the same module. Edit that template and run
-the usual system rebuild to update the default model, reasoning effort, service
-tier and display settings. Fullscreen mode keeps completed tool activity
-collapsed in Zellij.
+To change the default model, reasoning effort, service tier or display settings,
+edit [codex-defaults.toml](setup/shared/codex-defaults.toml). Run `nixbuild` on
+NixOS or `nixbuildmac` on macOS, then start a fresh Codex session. Both use
+[codex.nix](setup/shared/codex.nix) to install the file as `/etc/codex/config.toml`.
+Fullscreen mode keeps completed tool activity collapsed in Zellij.
 
 The Codex-specific Catppuccin Mocha theme uses the normal text color for bold
 and italic prose, headings and table headers. Quotes are muted, links use a
@@ -617,89 +617,54 @@ file edits. The `/theme` picker can preview and select other themes.
 
 Stow manages the theme. Clients on each machine share a writable
 `$CODEX_HOME/config.toml` (normally `~/.codex/config.toml`). A local preference
-overrides the system value across rebuilds. In a trusted project, its
+overrides the system value across rebuilds. To inherit a shared setting again,
+remove just that key from the local file. In a trusted project, its
 `.codex/config.toml` takes precedence over the user file. This checkout keeps
 its Full Access and approval settings there. Project trust, marketplaces, plugins,
 desktop state, detection flags and app-managed MCP registrations (including
 `node_repl`, `cua_repl` and their runtime paths) stay local to each installation.
 [Codex configuration precedence](https://learn.chatgpt.com/docs/config-file/config-basic#configuration-precedence)
 
-### Migrate an existing installation
+### Retire an old Stow link
 
-Run `~/dotfiles/setup/shared/migrate-codex.py` for a read-only preview of
-link targets and matching preferences. Keep the old Stow target in place while
-any client is open. Close all Codex, ChatGPT and IDE clients, then run the
-following in your regular Zsh session on NixOS.
-
-```sh
-nixbuild && ~/dotfiles/setup/shared/migrate-codex.py --apply
-```
-
-On macOS use `nixbuildmac` in place of `nixbuild`. The helper checks the active
-system file against the template, rereads the local TOML, and saves its exact
-bytes in a new private `~/codex-config-backup.*/config.toml` before each change.
-It atomically replaces a config file link and removes only values identical to
-the shared defaults. Differing overrides and application-owned tables survive.
-For recovery, close the clients and run the following with the backup path
-printed during migration. The restore also works if a pull already removed the
-old config or left a dangling file link.
-
-```sh
-~/dotfiles/setup/shared/migrate-codex.py --restore "$backup_file" --apply
-```
-
-**Before pulling the deletion commit on another Mac**, close the clients and
-detach the current config with all settings intact. From `~/dotfiles`, after
-the change has reached `origin/main`, fetch the helper without touching the
-working tree, then pull only after the helper succeeds.
+On a Mac that still links its config into this checkout, close all Codex,
+ChatGPT and IDE clients **before pulling**. From `~/dotfiles`, extract the
+one-time helper from Git history and detach the config with all settings intact.
 
 ```sh
 git fetch origin main &&
-  helper=$(mktemp "${TMPDIR:-/tmp}/migrate-codex.XXXXXX") &&
-  git show FETCH_HEAD:setup/shared/migrate-codex.py > "$helper" &&
-  chmod 700 "$helper" &&
-  "$helper" --detach-only --apply &&
+  migration=$(mktemp -d "${TMPDIR:-/tmp}/codex-migration.XXXXXX") &&
+  git show eb41c58:setup/shared/migrate-codex.py > "$migration/migrate-codex.py" &&
+  chmod 700 "$migration/migrate-codex.py" &&
+  "$migration/migrate-codex.py" --detach-only --apply &&
   git merge --ff-only FETCH_HEAD
 ```
 
-If unstaged edits to the old config block the fast-forward, first verify that
-the detached file is a separate, byte-identical copy and the index has no
-staged change to that path. The following clears only that working-tree copy.
+If Git reports local edits or the linked directory contains other state, stop
+and follow the migration notes in `git show eb41c58:readme.md`. After a successful
+fast-forward, activate the defaults and remove matching local preferences in
+the same shell before reopening clients.
 
 ```sh
-old=home/.codex/config.toml
-local_config="${CODEX_HOME:-$HOME/.codex}/config.toml"
-[[ ! "$old" -ef "$local_config" ]] && cmp -s "$old" "$local_config" &&
-  git diff --cached --quiet -- "$old" && git restore --worktree -- "$old" &&
-  git merge --ff-only FETCH_HEAD
+nixbuildmac &&
+  cp setup/shared/codex-defaults.toml "$migration/" &&
+  "$migration/migrate-codex.py" --apply
 ```
 
-Keep any staged or differing version for separate review. After pulling, run
-`nixbuildmac && ~/dotfiles/setup/shared/migrate-codex.py --apply` before
-reopening clients.
+### Restore a migration backup
 
-The helper can also split a linked Codex directory containing just the config
-and managed theme. If it reports additional entries, inspect the resolved
-directory from the preview. With clients closed, stage the entire directory
-in a private sibling outside the checkout and save the current config.
+The helper saves the previous file in a private `~/codex-config-backup.*/config.toml`
+and prints its path. On either platform, close all clients and run the following
+from `~/dotfiles`. Replace the example path with the backup you want to restore.
+This retrieves the helper from Git and restores a writable local file.
 
 ```sh
-codex_dir="${CODEX_HOME:-$HOME/.codex}"
-source_dir=$(cd -P -- "$codex_dir" && pwd) &&
-  stage=$(mktemp -d "$(dirname "$codex_dir")/.codex-handover.XXXXXX") &&
-  cp -a "$source_dir" "$stage/local" &&
-  chmod 700 "$stage/local" &&
-  install -m 600 "$source_dir/config.toml" "$stage/config.toml" &&
-  install -m 600 "$stage/config.toml" "$stage/new-config" &&
-  mv -f "$stage/new-config" "$stage/local/config.toml" &&
-  find "$stage/local" -type l -print
+backup_file="$HOME/codex-config-backup.EXAMPLE/config.toml"
+migration=$(mktemp -d "${TMPDIR:-/tmp}/codex-restore.XXXXXX") &&
+  git show eb41c58:setup/shared/migrate-codex.py > "$migration/migrate-codex.py" &&
+  chmod 700 "$migration/migrate-codex.py" &&
+  "$migration/migrate-codex.py" --restore "$backup_file" --apply
 ```
-
-Verify the staged entries and permissions. Check each link for its final location,
-including absolute links back into the checkout. Keep the managed theme linked
-and give sessions, caches and credentials local storage. Keep the original
-directory link under a spare name in its original parent while moving the
-verified copy into place. Run the helper again before the fast-forward.
 
 ### Verify the client
 
